@@ -1,0 +1,15 @@
+{
+  "keywords": [
+    "data",
+    "mine",
+    "value"
+  ],
+  "nameStyle": "invented",
+  "maxGeneratedNames": 20,
+  "tlds": [
+    "com",
+    "io",
+    "ai"
+  ],
+  "onlyAvailable": true
+}

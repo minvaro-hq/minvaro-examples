@@ -1,0 +1,14 @@
+{
+  "companies": [
+    "stripe",
+    "figma.com",
+    "jobs.ashbyhq.com/ramp"
+  ],
+  "keywords": [
+    "engineer"
+  ],
+  "remoteOnly": false,
+  "postedWithinDays": 30,
+  "includeDescription": false,
+  "maxResults": 50
+}

@@ -1,0 +1,12 @@
+{
+  "companies": [
+    "figma.com",
+    "notion.so",
+    "linear.app"
+  ],
+  "signalKeywords": [
+    "security",
+    "data"
+  ],
+  "includeJobTitles": false
+}

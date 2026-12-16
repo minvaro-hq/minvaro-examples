@@ -1,0 +1,12 @@
+{
+  "apps": [
+    "https://apps.apple.com/us/app/notion-notes-tasks-ai/id1232780281"
+  ],
+  "countries": [
+    "us",
+    "gb"
+  ],
+  "maxReviewsPerCountry": 100,
+  "outputReviews": false,
+  "insightReport": true
+}

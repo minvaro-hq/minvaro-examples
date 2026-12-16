@@ -1,0 +1,303 @@
+# Minvaro examples
+
+Ready-to-run examples for [Minvaro](https://minvaro-hq.github.io/) web data tools on [Apify](https://apify.com/minvaro): job postings, hiring signals, app reviews and domain availability. Every tool works from the Apify API, the official Python and Node.js clients, and the Apify MCP server for AI agents.
+
+| Tool | What it does | Apify Store |
+|---|---|---|
+| ATS Jobs Radar | Every open job from company career sites on Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters, with salary, remote and date filters and a new-jobs-only monitor mode. | [minvaro/ats-jobs-radar](https://apify.com/minvaro/ats-jobs-radar) |
+| Company Hiring Signals | Paste company websites and get hiring intent: open jobs, new jobs in 7 and 30 days, a momentum score, top functions, seniority, locations, remote share and salary range. | [minvaro/company-hiring-signals](https://apify.com/minvaro/company-hiring-signals) |
+| App Store Review Insights | Apple App Store reviews from many countries plus an insight report per app: rating by version and country, last 30 days, top complaint and praise terms. New-reviews-only monitor mode. | [minvaro/app-store-review-insights](https://apify.com/minvaro/app-store-review-insights) |
+| Brand Name & Domain Finder | Generate brandable names from keywords and check domain availability in bulk across .com, .io, .ai, .co and 1,000+ TLDs via official registry RDAP with DNS fallback. | [minvaro/brand-name-domain-finder](https://apify.com/minvaro/brand-name-domain-finder) |
+
+**Pricing:** free during launch. You only need a free Apify account.
+
+## Get an Apify token
+
+1. Create a free account at https://console.apify.com/sign-up.
+2. Open **Settings > API & Integrations** (https://console.apify.com/settings/integrations) and copy your personal API token.
+3. Export it: `export APIFY_TOKEN=your_token`. Never commit the token to git.
+
+## Call a tool
+
+### REST (curl)
+
+Run an Actor synchronously and get its dataset items in one request:
+
+```bash
+curl -s -X POST \
+  "https://api.apify.com/v2/acts/minvaro~ats-jobs-radar/run-sync-get-dataset-items?token=$APIFY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"companies": ["stripe", "figma.com"], "keywords": ["engineer"], "maxResults": 20}'
+```
+
+Swap the Actor id (`minvaro~company-hiring-signals`, `minvaro~app-store-review-insights`, `minvaro~brand-name-domain-finder`) and the body (see each tool's `input.json`). For long runs use `POST /v2/acts/minvaro~ats-jobs-radar/runs` and read the dataset when it finishes.
+
+### Python (apify-client)
+
+```bash
+pip install apify-client
+```
+
+```python
+import os
+from apify_client import ApifyClient
+
+client = ApifyClient(os.environ["APIFY_TOKEN"])
+run = client.actor("minvaro/company-hiring-signals").call(
+    run_input={"companies": ["figma.com", "notion.so"], "signalKeywords": ["security"]}
+)
+for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+    print(item["company"], item.get("hiringMomentumScore"))
+```
+
+### Node.js (apify-client)
+
+```bash
+npm install apify-client
+```
+
+```js
+const { ApifyClient } = require('apify-client');
+
+const client = new ApifyClient({ token: process.env.APIFY_TOKEN });
+const run = await client.actor('minvaro/brand-name-domain-finder').call({
+    keywords: ['data', 'mine'],
+    tlds: ['com', 'io'],
+    onlyAvailable: true,
+});
+const { items } = await client.dataset(run.defaultDatasetId).listItems();
+console.log(items.map((i) => i.domain));
+```
+
+### AI agents (Apify MCP server)
+
+The hosted Apify MCP server exposes any Actor as a tool for MCP clients such as Claude Desktop, Cursor or VS Code. Pick the tools with the `actors` parameter:
+
+```
+https://mcp.apify.com?actors=minvaro/ats-jobs-radar,minvaro/company-hiring-signals
+```
+
+Example client configuration (`mcpServers` block):
+
+```json
+{
+  "mcpServers": {
+    "minvaro": {
+      "url": "https://mcp.apify.com?actors=minvaro/ats-jobs-radar,minvaro/company-hiring-signals,minvaro/app-store-review-insights,minvaro/brand-name-domain-finder",
+      "headers": { "Authorization": "Bearer YOUR_APIFY_TOKEN" }
+    }
+  }
+}
+```
+
+Clients that support OAuth can connect to `https://mcp.apify.com` and sign in with Apify instead of passing a header. Then ask your agent things like "Which of these 20 companies posted the most security roles this month?" and it calls the tool for you. See https://docs.apify.com/platform/integrations/mcp for client-specific setup.
+
+## Tools in detail
+
+### [ATS Jobs Radar](https://apify.com/minvaro/ats-jobs-radar)
+
+Every open job from company career sites on Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters, with salary, remote and date filters and a new-jobs-only monitor mode.
+
+Input: `companies` (required): careers URLs, company websites, slugs or `ats:slug`. Optional filters: `keywords`, `excludeKeywords`, `locations`, `remoteOnly`, `postedWithinDays`, `minSalary`, `includeDescription`, `searchInDescription`, `onlyNewJobs` + `monitorId`, `maxJobsPerCompany`, `maxResults`.
+
+Example input:
+
+```json
+{
+  "companies": [
+    "stripe",
+    "figma.com",
+    "jobs.ashbyhq.com/ramp"
+  ],
+  "keywords": [
+    "engineer"
+  ],
+  "remoteOnly": false,
+  "postedWithinDays": 30,
+  "includeDescription": false,
+  "maxResults": 50
+}
+```
+
+Sample output item:
+
+```json
+{
+  "ats": "ashby",
+  "company": "ramp",
+  "jobId": "34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+  "title": "Software Engineer, Security, Cloud",
+  "department": "Engineering",
+  "team": "Backend",
+  "employmentType": "FullTime",
+  "location": "New York, NY (HQ); Remote (Canada); Remote (US)",
+  "remote": true,
+  "workplaceType": "Hybrid",
+  "salary": { "min": 211400, "max": 290600, "currency": "USD", "text": "$211.4K - $290.6K, Offers Equity" },
+  "postedAt": "2026-04-07T17:12:00Z",
+  "url": "https://jobs.ashbyhq.com/ramp/34413f8d-...",
+  "applyUrl": "https://jobs.ashbyhq.com/ramp/34413f8d-.../application",
+  "description": "Plain-text description..."
+}
+```
+
+Code: [`ats-jobs-radar/`](ats-jobs-radar/)
+
+### [Company Hiring Signals](https://apify.com/minvaro/company-hiring-signals)
+
+Paste company websites and get hiring intent: open jobs, new jobs in 7 and 30 days, a momentum score, top functions, seniority, locations, remote share and salary range.
+
+Input: `companies` (required): websites, careers URLs or names. Optional: `signalKeywords` (count open roles whose title contains each word), `includeJobTitles` (up to 50 newest titles instead of 5).
+
+Example input:
+
+```json
+{
+  "companies": [
+    "figma.com",
+    "notion.so",
+    "linear.app"
+  ],
+  "signalKeywords": [
+    "security",
+    "data"
+  ],
+  "includeJobTitles": false
+}
+```
+
+Sample output item:
+
+```json
+{
+  "input": "figma.com",
+  "company": "Figma",
+  "ats": "greenhouse",
+  "careersBoardUrl": "https://boards.greenhouse.io/figma",
+  "isHiring": true,
+  "openJobs": 153,
+  "newJobsLast7Days": 12,
+  "newJobsLast30Days": 41,
+  "hiringMomentumScore": 92,
+  "remoteShare": 0.18,
+  "topFunctions": [{ "name": "Engineering", "count": 48 }, { "name": "Sales", "count": 31 }],
+  "topLocations": [{ "name": "San Francisco, CA", "count": 50 }],
+  "salaryRange": { "currency": "USD", "min": 120000, "max": 350000 },
+  "signalKeywordMatches": [{ "keyword": "security", "openJobs": 6 }]
+}
+```
+
+Code: [`company-hiring-signals/`](company-hiring-signals/)
+
+### [App Store Review Insights](https://apify.com/minvaro/app-store-review-insights)
+
+Apple App Store reviews from many countries plus an insight report per app: rating by version and country, last 30 days, top complaint and praise terms. New-reviews-only monitor mode.
+
+Input: `apps` (required): App Store URLs, numeric ids or app names. Optional: `countries` (two-letter codes or `top`), `maxReviewsPerCountry` (50 to 500), `minRating`, `maxRating`, `keywords`, `outputReviews`, `insightReport`, `onlyNewReviews`. Review items (`type: review`) carry appId, appName, country, rating, title, text, appVersion, date, userName, reviewId.
+
+Example input:
+
+```json
+{
+  "apps": [
+    "https://apps.apple.com/us/app/notion-notes-tasks-ai/id1232780281"
+  ],
+  "countries": [
+    "us",
+    "gb"
+  ],
+  "maxReviewsPerCountry": 100,
+  "outputReviews": false,
+  "insightReport": true
+}
+```
+
+Sample output item:
+
+```json
+{
+  "type": "insight-report",
+  "appName": "Notion: Notes, Tasks, AI",
+  "reviewsAnalyzed": 1840,
+  "countriesAnalyzed": 4,
+  "averageRecentRating": 4.1,
+  "ratingDistribution": { "1": 210, "2": 90, "3": 140, "4": 300, "5": 1100 },
+  "negativeShare": 0.16,
+  "last30Days": { "reviews": 120, "avgRating": 3.8 },
+  "ratingByVersion": [{ "version": "6.9", "reviews": 230, "avgRating": 3.6 }],
+  "ratingByCountry": [{ "country": "us", "reviews": 500, "avgRating": 4.0 }],
+  "topComplaintTerms": [{ "term": "offline", "mentions": 41 }, { "term": "slow", "mentions": 33 }],
+  "topPraiseTerms": [{ "term": "organized", "mentions": 52 }],
+  "sampleComplaints": [{ "rating": 1, "title": "...", "text": "..." }]
+}
+```
+
+Code: [`app-store-review-insights/`](app-store-review-insights/)
+
+### [Brand Name & Domain Finder](https://apify.com/minvaro/brand-name-domain-finder)
+
+Generate brandable names from keywords and check domain availability in bulk across .com, .io, .ai, .co and 1,000+ TLDs via official registry RDAP with DNS fallback.
+
+Input: All fields optional; give `keywords`, `names` or `domains`. Others: `nameStyle` (`mixed`, `invented`, `descriptive`), `maxGeneratedNames`, `tlds`, `onlyAvailable`, `maxDomains`. A `SHORTLIST` record with the best names is saved in the run's key-value store.
+
+Example input:
+
+```json
+{
+  "keywords": [
+    "data",
+    "mine",
+    "value"
+  ],
+  "nameStyle": "invented",
+  "maxGeneratedNames": 20,
+  "tlds": [
+    "com",
+    "io",
+    "ai"
+  ],
+  "onlyAvailable": true
+}
+```
+
+Sample output item:
+
+```json
+{
+  "domain": "datora.com",
+  "name": "datora",
+  "tld": "com",
+  "status": "available",
+  "method": "rdap",
+  "nameScore": 100,
+  "registrar": null,
+  "createdAt": null,
+  "expiresAt": null,
+  "source": "generated",
+  "note": "Not registered at the registry. Premium or reserved names may still apply."
+}
+```
+
+Code: [`brand-name-domain-finder/`](brand-name-domain-finder/)
+
+## Use cases
+
+See [docs/use-cases.md](docs/use-cases.md): recruiting job feeds, sales prospecting by hiring momentum, ASO competitor monitoring and brand naming.
+
+## Repository layout
+
+```
+<tool>/README.md          what the tool does, input and sample output
+<tool>/input.json         example input
+<tool>/python/example.py  run with apify-client for Python
+<tool>/node/example.js    run with apify-client for Node.js
+docs/use-cases.md         practical workflows
+```
+
+## Support
+
+Questions or feature requests: open an issue in this repo or use the Issues tab on the tool's Apify Store page.
+
+## License
+
+[MIT](LICENSE)
