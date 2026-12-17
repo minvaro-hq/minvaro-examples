@@ -1,0 +1,586 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Minvaro ATS Jobs Radar (Apify Actor minvaro/ats-jobs-radar)",
+    "version": "1.1",
+    "summary": "Open jobs from company career boards (Greenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters, Rippling), with a new-jobs-only monitor.",
+    "description": "Open jobs from company career boards (Greenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters, Rippling), with a new-jobs-only monitor.\n\nThis spec calls the Apify Actor `minvaro/ats-jobs-radar` (id xIhkoq9RTOmg2hoTD) through Apify's run-sync-get-dataset-items endpoint: one POST starts a run, waits for it to finish (up to 300 seconds) and returns the rows. Minvaro does not host its own API; runs are billed to the caller's own Apify account under the pricing on the Store page. Today the Actor is free to use apart from your Apify platform usage; planned pay-per-event prices are listed on the Store page and are not active yet. Public on Apify Store.\n\nApify also serves its own generated OpenAPI 3.0 file for this Actor at https://api.apify.com/v2/acts/minvaro~ats-jobs-radar/builds/default/openapi.json (input schema only, token in the query string). This file adds Bearer auth, the run options and the output row schema.",
+    "contact": {
+      "name": "Minvaro",
+      "url": "https://minvaro-hq.github.io/"
+    },
+    "license": {
+      "name": "MIT (this spec file)",
+      "identifier": "MIT"
+    }
+  },
+  "externalDocs": {
+    "description": "Apify Store page",
+    "url": "https://apify.com/minvaro/ats-jobs-radar"
+  },
+  "servers": [
+    {
+      "url": "https://api.apify.com/v2"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/acts/minvaro~ats-jobs-radar/run-sync-get-dataset-items": {
+      "post": {
+        "operationId": "getAtsJobs",
+        "summary": "Open jobs from company career boards (Greenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters, Rippling), with a new-jobs-only monitor.",
+        "description": "Runs the Actor synchronously. If the run takes longer than 300 seconds the API returns 408; for big inputs start an async run with POST /acts/minvaro~ats-jobs-radar/runs instead.",
+        "x-openai-isConsequential": false,
+        "parameters": [
+          {
+            "name": "timeout",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            },
+            "description": "Run timeout in seconds. The sync endpoint itself waits at most 300 seconds.",
+            "example": 120
+          },
+          {
+            "name": "memory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Memory in MB (power of 2, minimum 128). Leave empty for the Actor default."
+          },
+          {
+            "name": "maxTotalChargeUsd",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            },
+            "description": "Maximum total cost of the run in USD for pay-per-event pricing. Has no effect while the Actor has no pay-per-event pricing.",
+            "example": 1
+          },
+          {
+            "name": "maxItems",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Maximum number of items charged for pay-per-result Actors (no effect here)."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Output format: json (default), jsonl, csv, xlsx, xml, html, rss.",
+            "example": "json"
+          },
+          {
+            "name": "clean",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Skip empty items and hidden fields."
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated list of fields to keep in each item."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Maximum number of items to return."
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Dataset view defined by the Actor, for example overview."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Input"
+              },
+              "example": {
+                "companies": [
+                  "stripe",
+                  "jobs.ashbyhq.com/ramp"
+                ],
+                "keywords": [
+                  "engineer"
+                ],
+                "maxJobsPerCompany": 20
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Run finished; the body is the dataset items (one object per row).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Item"
+                  }
+                },
+                "example": [
+                  {
+                    "ats": "greenhouse",
+                    "company": "PolyAI",
+                    "companySlug": "polyai",
+                    "jobId": "5073724101",
+                    "title": "Forward Deployed Engineer, Agentic AI (Must be located in PST/CST/MST)",
+                    "department": null,
+                    "team": null,
+                    "employmentType": null,
+                    "location": "United States",
+                    "country": null,
+                    "remote": false,
+                    "workplaceType": null,
+                    "salary": null,
+                    "postedAt": "2026-12-09T18:21:31.000Z",
+                    "updatedAt": "2026-12-09T18:21:31.000Z",
+                    "url": "https://job-boards.eu.greenhouse.io/polyai/jobs/5073724101",
+                    "applyUrl": "https://job-boards.eu.greenhouse.io/polyai/jobs/5073724101",
+                    "input": "poly.ai",
+                    "scrapedAt": "2026-12-17T02:53:01.652Z"
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Apify API token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Plan limit or not enough remaining usage on the caller account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Actor not found (not public yet, or a typo in the name).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "The run took longer than 300 seconds. Use the async runs endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Apify API token from https://console.apify.com/settings/integrations"
+      }
+    },
+    "schemas": {
+      "Input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "companies": {
+            "type": "array",
+            "description": "Companies to check, one per line: a careers URL (jobs.lever.co/palantir), a website domain (figma.com) or a name (stripe). The ATS board is detected automatically. Empty input runs a small demo list.",
+            "title": "Companies",
+            "items": {
+              "type": "string"
+            },
+            "examples": [
+              [
+                "stripe",
+                "figma.com",
+                "jobs.ashbyhq.com/ramp",
+                "https://jobs.lever.co/palantir"
+              ]
+            ]
+          },
+          "keywords": {
+            "type": "array",
+            "description": "Keep jobs whose title contains any of these words (case-insensitive). Only the role part of the title counts: a team suffix after a comma or dash is ignored, except after a bare leadership title such as \"Director, Engineering\". Department and team names are not searched unless you turn on the option below. Leave empty for all jobs.",
+            "title": "Keywords (any)",
+            "items": {
+              "type": "string"
+            },
+            "examples": [
+              []
+            ]
+          },
+          "excludeKeywords": {
+            "type": "array",
+            "description": "Drop jobs whose title contains any of these words (e.g. intern, senior). Also checks department and team when that option is on.",
+            "title": "Exclude keywords",
+            "items": {
+              "type": "string"
+            }
+          },
+          "locations": {
+            "type": "array",
+            "description": "Keep jobs whose location contains any of these (e.g. London, Germany, Remote).",
+            "title": "Locations (any)",
+            "items": {
+              "type": "string"
+            }
+          },
+          "remoteOnly": {
+            "type": "boolean",
+            "description": "Only jobs flagged or described as remote.",
+            "default": false,
+            "title": "Remote only"
+          },
+          "postedWithinDays": {
+            "type": "integer",
+            "description": "Only jobs first published in the last N days. 0 returns jobs of any age. Jobs whose board gives no publish date are kept.",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 3650,
+            "title": "Posted within (days)"
+          },
+          "minSalary": {
+            "type": "integer",
+            "description": "Only jobs with a published salary whose top of range is at least this number (any currency). 0 = no salary filter.",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 100000000,
+            "title": "Minimum salary"
+          },
+          "includeDescription": {
+            "type": "boolean",
+            "description": "Adds the plain-text job description (also enables salary parsing from text).",
+            "default": true,
+            "title": "Include full description"
+          },
+          "searchInDescription": {
+            "type": "boolean",
+            "description": "Also match keywords inside the job description, not only the title.",
+            "default": false,
+            "title": "Match keywords in description too"
+          },
+          "matchKeywordsInDepartment": {
+            "type": "boolean",
+            "description": "Also match keywords against the job's department and team names. Off by default, because a broad department such as \"Engineering & Product\" also contains operations, sales and support roles.",
+            "default": false,
+            "title": "Match keywords in department and team too"
+          },
+          "onlyNewJobs": {
+            "type": "boolean",
+            "description": "Return only jobs not returned in earlier runs that used the same monitorId. Use with a daily schedule for a feed of new postings. Leave off for a full snapshot of open jobs.",
+            "default": false,
+            "title": "Monitor mode: only new jobs"
+          },
+          "monitorId": {
+            "type": "string",
+            "description": "Name of this watchlist for monitor mode, for example ai-startups-sales. Use the same value on every scheduled run; a new value starts a new history.",
+            "default": "default",
+            "title": "Monitor ID"
+          },
+          "maxJobsPerCompany": {
+            "type": "integer",
+            "description": "Upper limit of jobs read per board.",
+            "default": 2000,
+            "minimum": 1,
+            "maximum": 10000,
+            "title": "Max jobs per company",
+            "examples": [
+              50
+            ]
+          },
+          "maxResults": {
+            "type": "integer",
+            "description": "Stop after this many jobs. 0 = no limit.",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 1000000,
+            "title": "Max results (total)"
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Row type: lets you filter detail rows from report rows."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ok, or an error code for this input (unreachable, http-403, not-found...). Your output always matches your input list."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Error message when status is not ok."
+          },
+          "input": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The value you entered, exactly as given, so every row maps back to your list."
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When this row was read (ISO timestamp)."
+          },
+          "scrapedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When this row was read (ISO timestamp)."
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Company name as shown on its job board."
+          },
+          "companySlug": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Board identifier on the ATS (for example stripe on Greenhouse)."
+          },
+          "ats": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Original source system: greenhouse, lever, ashby, workable, recruitee or smartrecruiters."
+          },
+          "jobId": {
+            "type": [
+              "string",
+              "number",
+              "null"
+            ],
+            "description": "Job ID on the source ATS, stable across runs (used by monitor mode)."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Job title."
+          },
+          "department": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Department, when the board publishes it."
+          },
+          "team": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Team, when the board publishes it."
+          },
+          "employmentType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Full-time, part-time, contract... when published."
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Location text as published."
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Country, when the board publishes it."
+          },
+          "remote": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True when the job is marked or described as remote."
+          },
+          "workplaceType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Remote, hybrid or on-site, when published."
+          },
+          "salary": {
+            "type": [
+              "object",
+              "string",
+              "null"
+            ],
+            "description": "Salary range as published: currency, min, max, interval. Null when the company does not publish it."
+          },
+          "postedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Date the job was first published (ISO)."
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Date the job was last updated (ISO)."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source page: the job posting on the company ATS board."
+          },
+          "applyUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Direct application link."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Full job description as plain text (when Include full description is on)."
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source: the exact public URL this row was read from (traceability)."
+          },
+          "boardUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Public careers board the job was read from."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "Machine-readable error type, for example invalid-input or run-timeout-exceeded."
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

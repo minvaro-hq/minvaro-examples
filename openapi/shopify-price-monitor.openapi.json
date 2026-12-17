@@ -1,0 +1,691 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Minvaro Shopify Product & Price Monitor (Apify Actor minvaro/shopify-price-monitor)",
+    "version": "1.1",
+    "summary": "Products, variants, prices, discounts and stock of any Shopify store, or only what changed since the last run.",
+    "description": "Products, variants, prices, discounts and stock of any Shopify store, or only what changed since the last run.\n\nThis spec calls the Apify Actor `minvaro/shopify-price-monitor` (id Q9IT3aaj1APccjYaF) through Apify's run-sync-get-dataset-items endpoint: one POST starts a run, waits for it to finish (up to 300 seconds) and returns the rows. Minvaro does not host its own API; runs are billed to the caller's own Apify account under the pricing on the Store page. Today the Actor is free to use apart from your Apify platform usage; planned pay-per-event prices are listed on the Store page and are not active yet. Available from 2026-12-17: until the Actor is public on Apify Store, calls from other accounts return 404.\n\nApify also serves its own generated OpenAPI 3.0 file for this Actor at https://api.apify.com/v2/acts/minvaro~shopify-price-monitor/builds/default/openapi.json (input schema only, token in the query string). This file adds Bearer auth, the run options and the output row schema.",
+    "contact": {
+      "name": "Minvaro",
+      "url": "https://minvaro-hq.github.io/"
+    },
+    "license": {
+      "name": "MIT (this spec file)",
+      "identifier": "MIT"
+    }
+  },
+  "externalDocs": {
+    "description": "Apify Store page",
+    "url": "https://apify.com/minvaro/shopify-price-monitor"
+  },
+  "servers": [
+    {
+      "url": "https://api.apify.com/v2"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/acts/minvaro~shopify-price-monitor/run-sync-get-dataset-items": {
+      "post": {
+        "operationId": "monitorShopifyStore",
+        "summary": "Products, variants, prices, discounts and stock of any Shopify store, or only what changed since the last run.",
+        "description": "Runs the Actor synchronously. If the run takes longer than 300 seconds the API returns 408; for big inputs start an async run with POST /acts/minvaro~shopify-price-monitor/runs instead.",
+        "x-openai-isConsequential": false,
+        "parameters": [
+          {
+            "name": "timeout",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            },
+            "description": "Run timeout in seconds. The sync endpoint itself waits at most 300 seconds.",
+            "example": 120
+          },
+          {
+            "name": "memory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Memory in MB (power of 2, minimum 128). Leave empty for the Actor default."
+          },
+          {
+            "name": "maxTotalChargeUsd",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            },
+            "description": "Maximum total cost of the run in USD for pay-per-event pricing. Has no effect while the Actor has no pay-per-event pricing.",
+            "example": 1
+          },
+          {
+            "name": "maxItems",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Maximum number of items charged for pay-per-result Actors (no effect here)."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Output format: json (default), jsonl, csv, xlsx, xml, html, rss.",
+            "example": "json"
+          },
+          {
+            "name": "clean",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Skip empty items and hidden fields."
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated list of fields to keep in each item."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Maximum number of items to return."
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Dataset view defined by the Actor, for example overview."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Input"
+              },
+              "example": {
+                "stores": [
+                  "https://www.allbirds.com"
+                ],
+                "maxProductsPerStore": 20,
+                "outputLevel": "product"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Run finished; the body is the dataset items (one object per row).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Item"
+                  }
+                },
+                "example": [
+                  {
+                    "type": "product",
+                    "store": "onyxcoffeelab.com",
+                    "productId": 10459762884706,
+                    "productTitle": "Origami Air M Resin Coffee Dripper",
+                    "vendor": "Onyx Coffee Lab",
+                    "productType": "Merchandise",
+                    "tags": [
+                      "equipment",
+                      "EQUIPMENT: All",
+                      "ONYXCAFES"
+                    ],
+                    "variants": 1,
+                    "minPrice": 24.75,
+                    "maxPrice": 24.75,
+                    "maxDiscountPercent": 0,
+                    "available": true,
+                    "variantsInStock": 1,
+                    "image": "https://cdn.shopify.com/s/files/1/1707/3261/files/origami-air-m-clear-1.jpg?v=1797368178",
+                    "url": "https://onyxcoffeelab.com/products/origami-air-m-resin-coffee-dripper",
+                    "productCreatedAt": "2026-12-15T14:56:15-06:00",
+                    "productUpdatedAt": "2026-12-16T20:53:08-06:00",
+                    "description": "A shatterproof take on the classic Origami dripper, in clear resin. Brews 1-4 cups, with room for up to 30 grams of coffee Made of styrene-acrylonitrile copo...",
+                    "changeType": null,
+                    "previousPrice": null,
+                    "priceChangePercent": null
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Apify API token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Plan limit or not enough remaining usage on the caller account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Actor not found (not public yet, or a typo in the name).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "The run took longer than 300 seconds. Use the async runs endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Apify API token from https://console.apify.com/settings/integrations"
+      }
+    },
+    "schemas": {
+      "Input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "stores": {
+            "type": "array",
+            "description": "Shopify store domains or URLs, one per line (allbirds.com, https://colourpop.com). A collection URL (https://store.com/collections/sale) limits the run to that collection. Empty input runs one demo store.",
+            "title": "Shopify stores",
+            "items": {
+              "type": "string"
+            },
+            "examples": [
+              [
+                "https://www.allbirds.com",
+                "https://kyliecosmetics.com"
+              ]
+            ]
+          },
+          "maxProductsPerStore": {
+            "type": "integer",
+            "description": "Maximum products read per store (each product can have several variants).",
+            "default": 500,
+            "minimum": 1,
+            "maximum": 50000,
+            "title": "Max products per store",
+            "examples": [
+              100
+            ]
+          },
+          "outputLevel": {
+            "type": "string",
+            "description": "Variant rows are best for price and stock tracking; product rows give a compact catalog.",
+            "default": "variant",
+            "enum": [
+              "variant",
+              "product"
+            ],
+            "title": "Output level"
+          },
+          "monitorMode": {
+            "type": "boolean",
+            "description": "Return only what changed since the last run on your Apify account: new products, removed products, price drops and increases, out of stock, back in stock. The first run returns the full catalog and saves it as the baseline; later runs return only changes.",
+            "default": false,
+            "title": "Monitor mode: only changes"
+          },
+          "minDiscountPercent": {
+            "type": "integer",
+            "description": "Keep only items whose price is at least this % below the compare-at price. 0 keeps everything.",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 99,
+            "title": "Only discounted items (min % off)"
+          },
+          "includeSummary": {
+            "type": "boolean",
+            "description": "Adds one summary item per store: product and variant counts, price range, average discount, in-stock share, top vendors and product types, and change counts in monitor mode.",
+            "default": true,
+            "title": "Store summary"
+          },
+          "monitorId": {
+            "type": "string",
+            "description": "Name for this watchlist when monitor mode is on (keep it the same between scheduled runs; use different IDs for different tasks).",
+            "default": "default",
+            "title": "Monitor ID"
+          },
+          "maxItems": {
+            "type": "integer",
+            "description": "Stop after this many product rows in this run, to cap cost. 0 = no total limit (the per-input limits above still apply).",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 1000000,
+            "title": "Max results (total)"
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Row type: lets you filter detail rows from report rows."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ok, or an error code for this input (unreachable, http-403, not-found...). Your output always matches your input list."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Error message when status is not ok."
+          },
+          "input": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The value you entered, exactly as given, so every row maps back to your list."
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When this row was read (ISO timestamp)."
+          },
+          "scrapedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When this row was read (ISO timestamp)."
+          },
+          "store": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Store domain."
+          },
+          "storeUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Store URL."
+          },
+          "productId": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ],
+            "description": "Shopify product ID, stable across runs (used by monitor mode)."
+          },
+          "variantId": {
+            "type": [
+              "number",
+              "string",
+              "null"
+            ],
+            "description": "Shopify variant ID (variant rows)."
+          },
+          "productTitle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Product title."
+          },
+          "variantTitle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Variant title, such as size or color (variant rows)."
+          },
+          "sku": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "SKU, when the store sets one."
+          },
+          "vendor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Brand or vendor."
+          },
+          "productType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Product type."
+          },
+          "tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Product tags."
+          },
+          "price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Current price (variant rows)."
+          },
+          "compareAtPrice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Compare-at (original) price, when on sale."
+          },
+          "discountPercent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Discount from compare-at price, in percent."
+          },
+          "minPrice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Lowest variant price (product rows) or lowest price in the store (summary)."
+          },
+          "maxPrice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Highest variant price (product rows) or highest price in the store (summary)."
+          },
+          "maxDiscountPercent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Largest variant discount, in percent."
+          },
+          "available": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "In stock."
+          },
+          "variants": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Number of variants."
+          },
+          "variantsInStock": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Variants in stock."
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Main image URL."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source page: the product page on the store."
+          },
+          "productCreatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Product creation date on the store (ISO)."
+          },
+          "productUpdatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last update date on the store (ISO)."
+          },
+          "changeType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Monitor mode: new, price-drop, price-increase, out-of-stock, back-in-stock or removed."
+          },
+          "previousPrice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Monitor mode: price in the previous run."
+          },
+          "priceChangePercent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Monitor mode: price change versus the previous run, in percent."
+          },
+          "level": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Output level used: product or variant."
+          },
+          "rowsRead": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Summary: rows read from the store."
+          },
+          "capped": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Summary: true when Max products per store stopped the read."
+          },
+          "products": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Summary: products read."
+          },
+          "inStockShare": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Summary: share of items in stock (0 to 1)."
+          },
+          "medianPrice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Summary: median price."
+          },
+          "onSaleShare": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Summary: share of items on sale (0 to 1)."
+          },
+          "avgDiscountOnSale": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Summary: average discount of items on sale, in percent."
+          },
+          "topVendors": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Summary: product count per vendor."
+          },
+          "topProductTypes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Summary: product count per product type."
+          },
+          "newestProducts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Summary: newest products in the store."
+          },
+          "collection": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Collection filter used, if any."
+          },
+          "monitor": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Summary: change counts in monitor mode."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Product description as plain text."
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source: the exact public URL this row was read from (traceability)."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "Machine-readable error type, for example invalid-input or run-timeout-exceeded."
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

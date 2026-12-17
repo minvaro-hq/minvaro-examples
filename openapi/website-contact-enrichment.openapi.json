@@ -1,0 +1,652 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Minvaro Website Contact & Tech Stack Enrichment (Apify Actor minvaro/website-contact-enrichment)",
+    "version": "1.1",
+    "summary": "Enrich company domains with public emails (with source page), phones, social profiles and tech stack.",
+    "description": "Enrich company domains with public emails (with source page), phones, social profiles and tech stack.\n\nThis spec calls the Apify Actor `minvaro/website-contact-enrichment` (id hp7JV8FXEz7q01vzy) through Apify's run-sync-get-dataset-items endpoint: one POST starts a run, waits for it to finish (up to 300 seconds) and returns the rows. Minvaro does not host its own API; runs are billed to the caller's own Apify account under the pricing on the Store page. Today the Actor is free to use apart from your Apify platform usage; planned pay-per-event prices are listed on the Store page and are not active yet. Available from 2026-12-17: until the Actor is public on Apify Store, calls from other accounts return 404.\n\nApify also serves its own generated OpenAPI 3.0 file for this Actor at https://api.apify.com/v2/acts/minvaro~website-contact-enrichment/builds/default/openapi.json (input schema only, token in the query string). This file adds Bearer auth, the run options and the output row schema.",
+    "contact": {
+      "name": "Minvaro",
+      "url": "https://minvaro-hq.github.io/"
+    },
+    "license": {
+      "name": "MIT (this spec file)",
+      "identifier": "MIT"
+    }
+  },
+  "externalDocs": {
+    "description": "Apify Store page",
+    "url": "https://apify.com/minvaro/website-contact-enrichment"
+  },
+  "servers": [
+    {
+      "url": "https://api.apify.com/v2"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/acts/minvaro~website-contact-enrichment/run-sync-get-dataset-items": {
+      "post": {
+        "operationId": "enrichWebsites",
+        "summary": "Enrich company domains with public emails (with source page), phones, social profiles and tech stack.",
+        "description": "Runs the Actor synchronously. If the run takes longer than 300 seconds the API returns 408; for big inputs start an async run with POST /acts/minvaro~website-contact-enrichment/runs instead.",
+        "x-openai-isConsequential": false,
+        "parameters": [
+          {
+            "name": "timeout",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            },
+            "description": "Run timeout in seconds. The sync endpoint itself waits at most 300 seconds.",
+            "example": 120
+          },
+          {
+            "name": "memory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Memory in MB (power of 2, minimum 128). Leave empty for the Actor default."
+          },
+          {
+            "name": "maxTotalChargeUsd",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            },
+            "description": "Maximum total cost of the run in USD for pay-per-event pricing. Has no effect while the Actor has no pay-per-event pricing.",
+            "example": 1
+          },
+          {
+            "name": "maxItems",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Maximum number of items charged for pay-per-result Actors (no effect here)."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Output format: json (default), jsonl, csv, xlsx, xml, html, rss.",
+            "example": "json"
+          },
+          {
+            "name": "clean",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Skip empty items and hidden fields."
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated list of fields to keep in each item."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Maximum number of items to return."
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Dataset view defined by the Actor, for example overview."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Input"
+              },
+              "example": {
+                "domains": [
+                  "apify.com",
+                  "basecamp.com"
+                ],
+                "maxPagesPerDomain": 3
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Run finished; the body is the dataset items (one object per row).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Item"
+                  }
+                },
+                "example": [
+                  {
+                    "domain": "fenicia.io",
+                    "inputUrl": "https://fenicia.io/",
+                    "checkedAt": "2026-12-17T02:53:01.521Z",
+                    "status": "ok",
+                    "finalUrl": "https://fenicia.io/",
+                    "companyName": "Fenicia",
+                    "title": "Fenicia.io | Software para Comercio Electrónico",
+                    "description": "Una plataforma para el comercio electrónico moderno. Lleva tus ventas al siguiente nivel con un poderoso conjunto de servicios y herramientas modulares.",
+                    "language": "es",
+                    "address": "Ciudad de México, MX",
+                    "logo": "https://fenicia.io/favicon.svg",
+                    "emails": [
+                      "support@fenicia.io"
+                    ],
+                    "emailSources": {
+                      "support@fenicia.io": "https://fenicia.io/"
+                    },
+                    "primaryEmail": "support@fenicia.io",
+                    "phones": [
+                      "+52-56-1308-1660",
+                      "+525613081660"
+                    ],
+                    "linkedin": "https://www.linkedin.com/company/fenicia-io",
+                    "twitter": "https://twitter.com/fenicia_io",
+                    "facebook": "https://www.facebook.com/fenicia.io",
+                    "instagram": "https://instagram.com/fenicia.io",
+                    "youtube": null,
+                    "tiktok": null,
+                    "github": null,
+                    "socialProfiles": {
+                      "linkedin": [
+                        "https://www.linkedin.com/company/fenicia-io",
+                        "https://linkedin.com/company/fenicia"
+                      ],
+                      "twitter": [
+                        "https://twitter.com/fenicia_io"
+                      ],
+                      "facebook": [
+                        "https://www.facebook.com/fenicia.io"
+                      ],
+                      "instagram": [
+                        "https://instagram.com/fenicia.io"
+                      ],
+                      "youtube": [],
+                      "tiktok": [],
+                      "github": [],
+                      "pinterest": []
+                    },
+                    "techStack": [
+                      "WooCommerce",
+                      "PrestaShop",
+                      "Tiendanube",
+                      "React",
+                      "Google Tag Manager",
+                      "Meta Pixel"
+                    ],
+                    "techByCategory": {
+                      "Ecommerce": [
+                        "WooCommerce",
+                        "PrestaShop",
+                        "Tiendanube"
+                      ],
+                      "Framework": [
+                        "React"
+                      ],
+                      "Tag manager": [
+                        "Google Tag Manager"
+                      ],
+                      "Advertising": [
+                        "Meta Pixel"
+                      ]
+                    },
+                    "contactPage": "https://fenicia.io/contacto",
+                    "pagesScanned": [
+                      "https://fenicia.io/",
+                      "https://fenicia.io/contacto"
+                    ],
+                    "hasContactData": true
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Apify API token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Plan limit or not enough remaining usage on the caller account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Actor not found (not public yet, or a typo in the name).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "The run took longer than 300 seconds. Use the async runs endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Apify API token from https://console.apify.com/settings/integrations"
+      }
+    },
+    "schemas": {
+      "Input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "domains": {
+            "type": "array",
+            "description": "Company domains or URLs, one per line (stripe.com, https://www.shopify.com). Returns one enriched record per domain. Empty input runs two demo domains.",
+            "title": "Websites or domains",
+            "items": {
+              "type": "string"
+            },
+            "examples": [
+              [
+                "apify.com",
+                "basecamp.com",
+                "allbirds.com"
+              ]
+            ]
+          },
+          "maxPagesPerDomain": {
+            "type": "integer",
+            "description": "Homepage plus the most relevant pages found on it (contact, about, team, imprint, legal, support). More pages find more contacts but take longer.",
+            "default": 5,
+            "minimum": 1,
+            "maximum": 15,
+            "title": "Max pages per domain"
+          },
+          "detectTechStack": {
+            "type": "boolean",
+            "description": "Detects CMS, ecommerce platform, analytics, tag managers, marketing and chat tools, payments, CDN and hosting from the homepage HTML and headers.",
+            "default": true,
+            "title": "Detect tech stack"
+          },
+          "includeGenericEmails": {
+            "type": "boolean",
+            "description": "Keep role addresses such as info@, sales@ and support@. Turn off to keep only personal-looking addresses.",
+            "default": true,
+            "title": "Keep generic emails"
+          },
+          "onlySameDomainEmails": {
+            "type": "boolean",
+            "description": "Drop emails whose domain differs from the website, such as an agency, host or press contact. Leave off to keep every public email found.",
+            "default": false,
+            "title": "Only emails on the company domain"
+          },
+          "respectRobotsTxt": {
+            "type": "boolean",
+            "description": "Skip pages that the site's robots.txt disallows for all crawlers.",
+            "default": true,
+            "title": "Respect robots.txt"
+          },
+          "maxConcurrency": {
+            "type": "integer",
+            "description": "How many domains are processed at the same time.",
+            "default": 8,
+            "minimum": 1,
+            "maximum": 20,
+            "title": "Parallel domains"
+          },
+          "maxItems": {
+            "type": "integer",
+            "description": "Stop after this many domains in this run, to cap cost. 0 = no total limit (the per-input limits above still apply).",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 100000,
+            "title": "Max results (total)"
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Row type: lets you filter detail rows from report rows."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ok, or an error code for this input (unreachable, http-403, not-found...). Your output always matches your input list."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Error message when status is not ok."
+          },
+          "input": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The value you entered, exactly as given, so every row maps back to your list."
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When this row was read (ISO timestamp)."
+          },
+          "scrapedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When this row was read (ISO timestamp)."
+          },
+          "domain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Normalized domain (one row per domain)."
+          },
+          "inputUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "URL that was requested."
+          },
+          "finalUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "URL after redirects."
+          },
+          "companyName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Company name from the site metadata."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Homepage title."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Homepage meta description."
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Site language code."
+          },
+          "logo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Logo or icon URL."
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Address, when the site publishes it in structured data."
+          },
+          "emails": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Emails published on the scanned pages."
+          },
+          "emailSources": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Source page per email: email -> URL of the page where it was found."
+          },
+          "primaryEmail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Best single email for outreach (company domain first)."
+          },
+          "phones": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Phone numbers from tel: links and structured data."
+          },
+          "linkedin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "LinkedIn company page."
+          },
+          "twitter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "X / Twitter profile."
+          },
+          "facebook": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Facebook page."
+          },
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Instagram profile."
+          },
+          "youtube": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YouTube channel."
+          },
+          "tiktok": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "TikTok profile."
+          },
+          "github": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "GitHub organization."
+          },
+          "socialProfiles": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "All social profile links found, per network."
+          },
+          "techStack": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Technologies detected from HTML and response headers."
+          },
+          "techByCategory": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Technologies grouped by category (CMS, analytics, chat...)."
+          },
+          "contactPage": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Contact page URL, when found."
+          },
+          "pagesScanned": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Every page read for this domain (full traceability)."
+          },
+          "hasContactData": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True when at least one email, phone or social profile was found."
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Source: the exact public URL this row was read from (traceability)."
+          },
+          "phoneSources": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "For each phone, the page it was found on."
+          },
+          "socialSources": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "For each social profile URL, the page it was found on."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "description": "Machine-readable error type, for example invalid-input or run-timeout-exceeded."
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

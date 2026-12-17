@@ -94,6 +94,10 @@ Example client configuration (`mcpServers` block):
 
 Clients that support OAuth can connect to `https://mcp.apify.com` and sign in with Apify instead of passing a header. Then ask your agent things like "Which of these 20 companies posted the most security roles this month?" and it calls the tool for you. See https://docs.apify.com/platform/integrations/mcp for client-specific setup.
 
+## OpenAPI specs
+
+OpenAPI 3.1 specs for Website Contact & Tech Stack Enrichment, Shopify Product & Price Monitor and ATS Jobs Radar, with copy-paste curl, Python and JavaScript calls, are in [openapi/](openapi/) and on the web at https://minvaro-hq.github.io/api/ . They call the Apify endpoint `run-sync-get-dataset-items` with `Authorization: Bearer $APIFY_TOKEN` and describe the output rows. Apify also serves a generated OpenAPI 3.0 file for every tool at `https://api.apify.com/v2/acts/minvaro~<tool>/builds/default/openapi.json`.
+
 ## No-code automation templates
 
 Ready-to-import workflows that run Minvaro tools on a schedule and send only what changed. No credentials are included; you connect your own Apify, Google Sheets and Slack accounts after import.
@@ -306,6 +310,7 @@ See [docs/use-cases.md](docs/use-cases.md): recruiting job feeds, sales prospect
 <tool>/python/example.py  run with apify-client for Python
 <tool>/node/example.js    run with apify-client for Node.js
 docs/use-cases.md         practical workflows
+openapi/                  OpenAPI 3.1 specs plus curl, Python and JavaScript examples
 ```
 
 ## Support
