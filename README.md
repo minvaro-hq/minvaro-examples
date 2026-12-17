@@ -71,10 +71,10 @@ console.log(items.map((i) => i.domain));
 
 ### AI agents (Apify MCP server)
 
-The hosted Apify MCP server exposes any Actor as a tool for MCP clients such as Claude Desktop, Cursor or VS Code. Pick the tools with the `actors` parameter:
+The hosted Apify MCP server exposes any Actor as a tool for MCP clients such as Claude Desktop, Cursor or VS Code. Pick the tools with the `tools` parameter:
 
 ```
-https://mcp.apify.com?actors=minvaro/ats-jobs-radar,minvaro/company-hiring-signals
+https://mcp.apify.com?tools=minvaro/ats-jobs-radar,minvaro/company-hiring-signals
 ```
 
 Example client configuration (`mcpServers` block):
@@ -83,12 +83,14 @@ Example client configuration (`mcpServers` block):
 {
   "mcpServers": {
     "minvaro": {
-      "url": "https://mcp.apify.com?actors=minvaro/ats-jobs-radar,minvaro/company-hiring-signals,minvaro/app-store-review-insights,minvaro/brand-name-domain-finder",
+      "url": "https://mcp.apify.com?tools=minvaro/ats-jobs-radar,minvaro/company-hiring-signals,minvaro/app-store-review-insights,minvaro/brand-name-domain-finder",
       "headers": { "Authorization": "Bearer YOUR_APIFY_TOKEN" }
     }
   }
 }
 ```
+
+**Use from AI agents (MCP):** this toolkit is listed in the official [MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.minvaro-hq/minvaro-web-data`, a remote server on the hosted Apify MCP server with all Minvaro tools. Its definition is in [`server.json`](server.json).
 
 Clients that support OAuth can connect to `https://mcp.apify.com` and sign in with Apify instead of passing a header. Then ask your agent things like "Which of these 20 companies posted the most security roles this month?" and it calls the tool for you. See https://docs.apify.com/platform/integrations/mcp for client-specific setup.
 
