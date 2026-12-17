@@ -94,6 +94,18 @@ Example client configuration (`mcpServers` block):
 
 Clients that support OAuth can connect to `https://mcp.apify.com` and sign in with Apify instead of passing a header. Then ask your agent things like "Which of these 20 companies posted the most security roles this month?" and it calls the tool for you. See https://docs.apify.com/platform/integrations/mcp for client-specific setup.
 
+## Agent skills (Claude Code, Codex)
+
+Ready-made Agent Skills (SKILL.md packages) for AI coding agents that support them, such as Claude Code, Claude apps and Codex, are in [skills/](skills/). Each skill tells the agent when to use a Minvaro tool, how to call it through the Apify API with your own `APIFY_TOKEN`, and which output fields matter, with a standard-library Python script in `scripts/run_actor.py`.
+
+| Skill | Tool |
+|---|---|
+| [website-contact-enrichment](skills/website-contact-enrichment/SKILL.md) | https://apify.com/minvaro/website-contact-enrichment |
+| [shopify-price-monitor](skills/shopify-price-monitor/SKILL.md) | https://apify.com/minvaro/shopify-price-monitor |
+| [ats-jobs-radar](skills/ats-jobs-radar/SKILL.md) | https://apify.com/minvaro/ats-jobs-radar |
+
+Install for Claude Code: copy a skill folder into `~/.claude/skills/` (personal) or `.claude/skills/` (project).
+
 ## OpenAPI specs
 
 OpenAPI 3.1 specs for Website Contact & Tech Stack Enrichment, Shopify Product & Price Monitor and ATS Jobs Radar, with copy-paste curl, Python and JavaScript calls, are in [openapi/](openapi/) and on the web at https://minvaro-hq.github.io/api/ . They call the Apify endpoint `run-sync-get-dataset-items` with `Authorization: Bearer $APIFY_TOKEN` and describe the output rows. Apify also serves a generated OpenAPI 3.0 file for every tool at `https://api.apify.com/v2/acts/minvaro~<tool>/builds/default/openapi.json`.
@@ -311,6 +323,7 @@ See [docs/use-cases.md](docs/use-cases.md): recruiting job feeds, sales prospect
 <tool>/node/example.js    run with apify-client for Node.js
 docs/use-cases.md         practical workflows
 openapi/                  OpenAPI 3.1 specs plus curl, Python and JavaScript examples
+skills/                   Agent Skills (SKILL.md) for Claude Code, Codex and other agents
 ```
 
 ## Support
