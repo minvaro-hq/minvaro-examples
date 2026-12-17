@@ -1,0 +1,277 @@
+{
+  "name": "Daily new jobs at target companies to Slack and Google Sheets",
+  "summary": "Track hiring at a list of companies on Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters and get only new postings each day.",
+  "description": "Runs the Minvaro ATS Jobs Radar Actor with onlyNewJobs and a fixed monitorId, so each run returns jobs not seen before. New jobs go to Google Sheets and one Slack message grouped by company. The first run lists all current openings.",
+  "tags": [
+    {
+      "title": "lead",
+      "color": "#e4fded"
+    },
+    {
+      "title": "hiring",
+      "color": "#e4fded"
+    }
+  ],
+  "blogUrl": "https://github.com/minvaro-hq/minvaro-examples",
+  "author": "Minvaro",
+  "categories": [
+    "Sales"
+  ],
+  "pieces": [
+    "@activepieces/piece-schedule",
+    "@activepieces/piece-apify",
+    "@activepieces/piece-google-sheets",
+    "@activepieces/piece-slack"
+  ],
+  "flows": [
+    {
+      "displayName": "Daily new jobs at target companies to Slack and Google Sheets",
+      "trigger": {
+        "name": "trigger",
+        "type": "PIECE_TRIGGER",
+        "valid": true,
+        "displayName": "Every day at 8:00",
+        "settings": {
+          "input": {
+            "timezone": "UTC",
+            "hour_of_the_day": 8,
+            "run_on_weekends": true
+          },
+          "pieceName": "@activepieces/piece-schedule",
+          "triggerName": "every_day",
+          "pieceVersion": "~0.1.15",
+          "propertySettings": {
+            "timezone": {
+              "type": "MANUAL"
+            },
+            "hour_of_the_day": {
+              "type": "MANUAL"
+            },
+            "run_on_weekends": {
+              "type": "MANUAL"
+            }
+          }
+        },
+        "nextAction": {
+          "name": "step_1",
+          "skip": false,
+          "type": "PIECE",
+          "valid": false,
+          "displayName": "Fetch new jobs since last run",
+          "settings": {
+            "input": {
+              "actorSource": "store",
+              "actorid": "xIhkoq9RTOmg2hoTD",
+              "input": {
+                "body": {
+                  "companies": [
+                    "stripe",
+                    "figma.com",
+                    "jobs.ashbyhq.com/ramp"
+                  ],
+                  "keywords": [
+                    "engineer"
+                  ],
+                  "onlyNewJobs": true,
+                  "monitorId": "target-accounts",
+                  "includeDescription": false
+                }
+              },
+              "waitForFinish": true
+            },
+            "pieceName": "@activepieces/piece-apify",
+            "actionName": "runActor",
+            "pieceVersion": "~0.4.8",
+            "propertySettings": {
+              "actorSource": {
+                "type": "MANUAL"
+              },
+              "actorid": {
+                "type": "MANUAL"
+              },
+              "input": {
+                "type": "MANUAL"
+              },
+              "waitForFinish": {
+                "type": "MANUAL"
+              }
+            },
+            "errorHandlingOptions": {
+              "retryOnFailure": {
+                "value": false
+              },
+              "continueOnFailure": {
+                "value": false
+              }
+            }
+          },
+          "nextAction": {
+            "name": "step_2",
+            "skip": false,
+            "type": "CODE",
+            "valid": true,
+            "displayName": "Group new jobs by company",
+            "settings": {
+              "input": {
+                "items": "{{step_1['datasetItems']}}"
+              },
+              "sourceCode": {
+                "code": "export const code = async (inputs) => {\n  // Group new jobs by company for Slack and shape rows for Google Sheets.\n  const jobs = (Array.isArray(inputs.items) ? inputs.items : []).filter((j) => j.jobId);\n  const now = new Date().toISOString();\n  const rows = jobs.map((j) => ({ found_at: now, company: j.company || '', title: j.title || '', location: j.location || '', remote: j.remote ? 'yes' : 'no', posted_at: j.postedAt || '', ats: j.ats || '', url: j.url || '' }));\n  const by = {};\n  for (const j of jobs) (by[j.company] ||= []).push(j);\n  const lines = [];\n  for (const [c, list] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) {\n    lines.push(`${c}: ${list.length} new`);\n    for (const j of list.slice(0, 5)) lines.push(`- ${j.title} (${j.location || 'n/a'}) ${j.url}`);\n    if (list.length > 5) lines.push(`- and ${list.length - 5} more in the sheet`);\n  }\n  return { newCount: jobs.length, rows, message: `New jobs at your target companies: ${jobs.length}\\n` + lines.join('\\n') };\n};\n",
+                "packageJson": "{}"
+              },
+              "errorHandlingOptions": {
+                "retryOnFailure": {
+                  "value": false
+                },
+                "continueOnFailure": {
+                  "value": false
+                }
+              }
+            },
+            "nextAction": {
+              "name": "step_3",
+              "skip": false,
+              "type": "ROUTER",
+              "valid": true,
+              "displayName": "Any new jobs?",
+              "settings": {
+                "branches": [
+                  {
+                    "branchName": "Yes",
+                    "branchType": "CONDITION",
+                    "conditions": [
+                      [
+                        {
+                          "operator": "NUMBER_IS_GREATER_THAN",
+                          "firstValue": "{{step_2['newCount']}}",
+                          "secondValue": "0"
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "branchName": "Otherwise",
+                    "branchType": "FALLBACK"
+                  }
+                ],
+                "executionType": "EXECUTE_FIRST_MATCH"
+              },
+              "children": [
+                {
+                  "name": "step_4",
+                  "skip": false,
+                  "type": "PIECE",
+                  "valid": false,
+                  "displayName": "Append new jobs to Google Sheets",
+                  "settings": {
+                    "input": {
+                      "spreadsheetId": "",
+                      "sheetId": 0,
+                      "includeTeamDrives": false,
+                      "input_type": "json",
+                      "headerRow": 1,
+                      "values": {
+                        "values": "{{step_2['rows']}}"
+                      },
+                      "overwrite": false,
+                      "as_string": false,
+                      "check_for_duplicate": false,
+                      "check_for_duplicate_column": {}
+                    },
+                    "pieceName": "@activepieces/piece-google-sheets",
+                    "actionName": "google-sheets-insert-multiple-rows",
+                    "pieceVersion": "~0.14.6",
+                    "propertySettings": {
+                      "spreadsheetId": {
+                        "type": "MANUAL"
+                      },
+                      "sheetId": {
+                        "type": "MANUAL"
+                      },
+                      "includeTeamDrives": {
+                        "type": "MANUAL"
+                      },
+                      "input_type": {
+                        "type": "MANUAL"
+                      },
+                      "headerRow": {
+                        "type": "MANUAL"
+                      },
+                      "values": {
+                        "type": "MANUAL"
+                      },
+                      "overwrite": {
+                        "type": "MANUAL"
+                      },
+                      "as_string": {
+                        "type": "MANUAL"
+                      },
+                      "check_for_duplicate": {
+                        "type": "MANUAL"
+                      },
+                      "check_for_duplicate_column": {
+                        "type": "MANUAL"
+                      }
+                    },
+                    "errorHandlingOptions": {
+                      "retryOnFailure": {
+                        "value": false
+                      },
+                      "continueOnFailure": {
+                        "value": false
+                      }
+                    }
+                  },
+                  "nextAction": {
+                    "name": "step_5",
+                    "skip": false,
+                    "type": "PIECE",
+                    "valid": false,
+                    "displayName": "Send new jobs to Slack",
+                    "settings": {
+                      "input": {
+                        "channel": "",
+                        "text": "{{step_2['message']}}",
+                        "sendAsBot": true,
+                        "unfurlLinks": false
+                      },
+                      "pieceName": "@activepieces/piece-slack",
+                      "actionName": "send_channel_message",
+                      "pieceVersion": "~0.11.5",
+                      "propertySettings": {
+                        "channel": {
+                          "type": "MANUAL"
+                        },
+                        "text": {
+                          "type": "MANUAL"
+                        },
+                        "sendAsBot": {
+                          "type": "MANUAL"
+                        },
+                        "unfurlLinks": {
+                          "type": "MANUAL"
+                        }
+                      },
+                      "errorHandlingOptions": {
+                        "retryOnFailure": {
+                          "value": false
+                        },
+                        "continueOnFailure": {
+                          "value": false
+                        }
+                      }
+                    }
+                  }
+                },
+                null
+              ]
+            }
+          }
+        }
+      },
+      "valid": false,
+      "notes": [],
+      "schemaVersion": "16"
+    }
+  ]
+}

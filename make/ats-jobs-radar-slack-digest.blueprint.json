@@ -1,0 +1,189 @@
+{
+  "name": "New jobs at target companies (Greenhouse, Lever, Ashby and more) to Google Sheets and Slack (Minvaro on Apify)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:runActorNew",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "actor_search_type": "store",
+        "runSync": true,
+        "actorId": "xIhkoq9RTOmg2hoTD",
+        "inputBodyxIhkoq9RTOmg2hoTD": "{\n  \"companies\": [\"stripe\", \"figma.com\", \"jobs.ashbyhq.com/ramp\"],\n  \"keywords\": [\"engineer\"],\n  \"onlyNewJobs\": true,\n  \"monitorId\": \"target-accounts\",\n  \"includeDescription\": false\n}",
+        "timeout": "600",
+        "memory": 1024,
+        "maxTotalChargeUsd": "1"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "apify:fetchDatasetItems",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "datasetId": "{{1.defaultDatasetId}}",
+        "type": "clean",
+        "format": "json",
+        "limit": "1000"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "spreadsheetId": "",
+                "sheetId": "New jobs",
+                "includesHeaders": true,
+                "insertDataOption": "INSERT_ROWS",
+                "valueInputOption": "USER_ENTERED",
+                "values": {
+                  "0": "{{formatDate(now; \"YYYY-MM-DD\")}}",
+                  "1": "{{2.company}}",
+                  "2": "{{2.title}}",
+                  "3": "{{2.department}}",
+                  "4": "{{2.location}}",
+                  "5": "{{2.remote}}",
+                  "6": "{{2.postedAt}}",
+                  "7": "{{2.ats}}",
+                  "8": "{{2.url}}"
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": -150
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:google",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ]
+              },
+              "filter": {
+                "name": "Job rows only",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{2.jobId}}",
+                      "o": "exist"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "slack:CreateMessage",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "channelWType": "manualy",
+                "channel": "",
+                "text": "New job at {{2.company}}: {{2.title}} ({{2.location}}) {{2.url}}",
+                "mrkdwn": true,
+                "parse": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 150
+                }
+              },
+              "filter": {
+                "name": "Job rows only",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{2.jobId}}",
+                      "o": "exist"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

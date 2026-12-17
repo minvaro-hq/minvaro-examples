@@ -1,0 +1,201 @@
+{
+  "name": "Shopify competitor price and stock changes to Google Sheets and Slack (Minvaro on Apify)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:runActorNew",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "actor_search_type": "store",
+        "runSync": true,
+        "actorId": "Q9IT3aaj1APccjYaF",
+        "inputBodyQ9IT3aaj1APccjYaF": "{\n  \"stores\": [\"allbirds.com\", \"kyliecosmetics.com\"],\n  \"monitorMode\": true,\n  \"outputLevel\": \"variant\",\n  \"minDiscountPercent\": 0,\n  \"maxProductsPerStore\": 500,\n  \"includeSummary\": true\n}",
+        "timeout": "600",
+        "memory": 1024,
+        "maxTotalChargeUsd": "1"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "apify:fetchDatasetItems",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "datasetId": "{{1.defaultDatasetId}}",
+        "type": "clean",
+        "format": "json",
+        "limit": "1000"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "spreadsheetId": "",
+                "sheetId": "Price changes",
+                "includesHeaders": true,
+                "insertDataOption": "INSERT_ROWS",
+                "valueInputOption": "USER_ENTERED",
+                "values": {
+                  "0": "{{formatDate(now; \"YYYY-MM-DD HH:mm\")}}",
+                  "1": "{{2.store}}",
+                  "2": "{{2.changeType}}",
+                  "3": "{{2.productTitle}}",
+                  "4": "{{2.variantTitle}}",
+                  "5": "{{2.sku}}",
+                  "6": "{{2.price}}",
+                  "7": "{{2.previousPrice}}",
+                  "8": "{{2.priceChangePercent}}",
+                  "9": "{{2.compareAtPrice}}",
+                  "10": "{{2.discountPercent}}",
+                  "11": "{{2.available}}",
+                  "12": "{{2.url}}"
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": -150
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:google",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ]
+              },
+              "filter": {
+                "name": "Changed rows only",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{2.changeType}}",
+                      "o": "exist"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "slack:CreateMessage",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "channelWType": "manualy",
+                "channel": "",
+                "text": "{{2.changeType}}: {{2.productTitle}} {{2.variantTitle}} on {{2.store}}, {{2.previousPrice}} -> {{2.price}} ({{2.priceChangePercent}}%) {{2.url}}",
+                "mrkdwn": true,
+                "parse": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 900,
+                  "y": 150
+                }
+              },
+              "filter": {
+                "name": "Price drops and restocks",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{2.changeType}}",
+                      "o": "text:equal",
+                      "b": "price-drop"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{2.changeType}}",
+                      "o": "text:equal",
+                      "b": "back-in-stock"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

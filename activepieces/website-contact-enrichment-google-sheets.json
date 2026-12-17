@@ -1,0 +1,190 @@
+{
+  "name": "Enrich new company rows with emails, socials and tech stack",
+  "summary": "When a domain is added to column A of a Google Sheet, Apify finds public emails, phones, LinkedIn and tech stack and writes them back to the row.",
+  "description": "Add a company domain in column A and this flow runs the Minvaro Website Contact and Tech Stack Enrichment Actor on Apify, then fills columns B to J (status, company, primary email, all emails, phones, LinkedIn, tech stack, contact page, enriched at) on the same row.",
+  "tags": [
+    {
+      "title": "lead",
+      "color": "#e4fded"
+    },
+    {
+      "title": "enrichment",
+      "color": "#e4fded"
+    }
+  ],
+  "blogUrl": "https://github.com/minvaro-hq/minvaro-examples",
+  "author": "Minvaro",
+  "categories": [
+    "Sales"
+  ],
+  "pieces": [
+    "@activepieces/piece-google-sheets",
+    "@activepieces/piece-apify"
+  ],
+  "flows": [
+    {
+      "displayName": "Enrich new company rows with emails, socials and tech stack",
+      "trigger": {
+        "name": "trigger",
+        "type": "PIECE_TRIGGER",
+        "valid": false,
+        "displayName": "New company row",
+        "settings": {
+          "input": {
+            "spreadsheetId": "",
+            "sheetId": 0,
+            "includeTeamDrives": false
+          },
+          "pieceName": "@activepieces/piece-google-sheets",
+          "triggerName": "googlesheets_new_row_added",
+          "pieceVersion": "~0.14.6",
+          "propertySettings": {
+            "spreadsheetId": {
+              "type": "MANUAL"
+            },
+            "sheetId": {
+              "type": "MANUAL"
+            },
+            "includeTeamDrives": {
+              "type": "MANUAL"
+            }
+          }
+        },
+        "nextAction": {
+          "name": "step_1",
+          "skip": false,
+          "type": "PIECE",
+          "valid": false,
+          "displayName": "Enrich the domain with Minvaro",
+          "settings": {
+            "input": {
+              "actorSource": "store",
+              "actorid": "hp7JV8FXEz7q01vzy",
+              "input": {
+                "body": {
+                  "domains": [
+                    "{{trigger['values']['A']}}"
+                  ],
+                  "maxPagesPerDomain": 5,
+                  "detectTechStack": true,
+                  "respectRobotsTxt": true
+                }
+              },
+              "waitForFinish": true
+            },
+            "pieceName": "@activepieces/piece-apify",
+            "actionName": "runActor",
+            "pieceVersion": "~0.4.8",
+            "propertySettings": {
+              "actorSource": {
+                "type": "MANUAL"
+              },
+              "actorid": {
+                "type": "MANUAL"
+              },
+              "input": {
+                "type": "MANUAL"
+              },
+              "waitForFinish": {
+                "type": "MANUAL"
+              }
+            },
+            "errorHandlingOptions": {
+              "retryOnFailure": {
+                "value": false
+              },
+              "continueOnFailure": {
+                "value": false
+              }
+            }
+          },
+          "nextAction": {
+            "name": "step_2",
+            "skip": false,
+            "type": "CODE",
+            "valid": true,
+            "displayName": "Flatten enrichment result",
+            "settings": {
+              "input": {
+                "items": "{{step_1['datasetItems']}}"
+              },
+              "sourceCode": {
+                "code": "export const code = async (inputs) => {\n  // Flatten the first enrichment item into sheet columns B to J.\n  const items = Array.isArray(inputs.items) ? inputs.items : [];\n  const r = items[0] || { status: 'error', error: 'no result' };\n  const list = (v) => (Array.isArray(v) ? v.filter(Boolean).join(', ') : (v || ''));\n  return {\n    status: r.status || 'error',\n    company_name: r.companyName || '',\n    primary_email: r.primaryEmail || '',\n    all_emails: list(r.emails),\n    phones: list(r.phones),\n    linkedin: r.linkedin || '',\n    tech_stack: list(r.techStack),\n    contact_page: r.contactPage || r.error || '',\n    enriched_at: new Date().toISOString(),\n  };\n};\n",
+                "packageJson": "{}"
+              },
+              "errorHandlingOptions": {
+                "retryOnFailure": {
+                  "value": false
+                },
+                "continueOnFailure": {
+                  "value": false
+                }
+              }
+            },
+            "nextAction": {
+              "name": "step_3",
+              "skip": false,
+              "type": "PIECE",
+              "valid": false,
+              "displayName": "Write results to the same row",
+              "settings": {
+                "input": {
+                  "spreadsheetId": "",
+                  "sheetId": 0,
+                  "includeTeamDrives": false,
+                  "first_row_headers": true,
+                  "row_id": "{{trigger['row']}}",
+                  "values": {
+                    "B": "{{step_2['status']}}",
+                    "C": "{{step_2['company_name']}}",
+                    "D": "{{step_2['primary_email']}}",
+                    "E": "{{step_2['all_emails']}}",
+                    "F": "{{step_2['phones']}}",
+                    "G": "{{step_2['linkedin']}}",
+                    "H": "{{step_2['tech_stack']}}",
+                    "I": "{{step_2['contact_page']}}",
+                    "J": "{{step_2['enriched_at']}}"
+                  }
+                },
+                "pieceName": "@activepieces/piece-google-sheets",
+                "actionName": "update_row",
+                "pieceVersion": "~0.14.6",
+                "propertySettings": {
+                  "spreadsheetId": {
+                    "type": "MANUAL"
+                  },
+                  "sheetId": {
+                    "type": "MANUAL"
+                  },
+                  "includeTeamDrives": {
+                    "type": "MANUAL"
+                  },
+                  "first_row_headers": {
+                    "type": "MANUAL"
+                  },
+                  "row_id": {
+                    "type": "MANUAL"
+                  },
+                  "values": {
+                    "type": "MANUAL"
+                  }
+                },
+                "errorHandlingOptions": {
+                  "retryOnFailure": {
+                    "value": false
+                  },
+                  "continueOnFailure": {
+                    "value": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "valid": false,
+      "notes": [],
+      "schemaVersion": "16"
+    }
+  ]
+}

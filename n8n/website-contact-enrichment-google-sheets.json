@@ -1,0 +1,363 @@
+{
+  "name": "Enrich company domains in Google Sheets with emails, socials and tech stack (Apify)",
+  "nodes": [
+    {
+      "id": "849923e0-20fa-5891-b78c-04b8dc25a99a",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -200
+      ],
+      "parameters": {
+        "content": "## Enrich a Google Sheet of company domains with emails, socials and tech stack\n\n### Who it's for\nSales, agency and RevOps teams who keep a list of target companies in Google Sheets and want contact data filled in without copy and paste.\n\n### How it works\n1. A Schedule Trigger runs once a day and reads your values from **Workflow settings**.\n2. It reads your sheet and picks up to `batchSize` rows that have a `domain` but no `enriched_at` yet.\n3. The Apify node runs the [Website Contact & Tech Stack Enrichment](https://apify.com/minvaro/website-contact-enrichment) Actor. It visits each homepage and up to 4 contact, about, team or imprint pages, respects robots.txt and returns public emails (with the page they came from), phones, social profiles and detected technologies.\n4. Results are written back to the same row, matched on `domain`. Rows that fail get `status = error` so they are not retried every day.\n\n### Setup\n- Connect **Apify** (API token from Apify Console > Settings > Integrations) and **Google Sheets** credentials.\n- Your sheet needs a header row with at least `domain` and `enriched_at`. Other columns (`status`, `company_name`, `primary_email`, `all_emails`, `phones`, `linkedin`, `twitter`, `facebook`, `instagram`, `tech_stack`, `contact_page`, `error`) are filled in for you if they exist.\n- Paste the sheet URL and tab name in **Workflow settings**.\n\n### Customization\nRaise `batchSize` to process more rows per run, or set `maxPagesPerDomain` to 1 for homepage only. The Apify node caps each run at 1 USD (`maxTotalChargeUsd`); change it there.\n\n### Limitations\nOnly data published on the company website is returned. Sites that block bots or need JavaScript to render contact details can come back empty.",
+        "height": 1100,
+        "width": 560
+      }
+    },
+    {
+      "id": "e4936d43-3a95-5d70-8c9c-f7a1bda0bc10",
+      "name": "Section pick rows",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -140,
+        120
+      ],
+      "parameters": {
+        "content": "## 1. Pick rows to enrich\nReads the sheet and keeps rows with a domain and an empty `enriched_at`, deduplicated and capped at `batchSize`. Nothing to do means the run stops here and costs nothing.",
+        "height": 420,
+        "width": 1080,
+        "color": 7
+      }
+    },
+    {
+      "id": "4b139140-3ed6-5424-ad24-070662a0f2c1",
+      "name": "Section enrich",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        980,
+        120
+      ],
+      "parameters": {
+        "content": "## 2. Enrich with Apify\nOne Actor run for the whole batch. Each domain returns one item with `status` ok or error.",
+        "height": 420,
+        "width": 420,
+        "color": 7
+      }
+    },
+    {
+      "id": "e19c9f95-7b96-55df-8896-5546c0fdfc2c",
+      "name": "Section write back",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        120
+      ],
+      "parameters": {
+        "content": "## 3. Write results back\nFlattens lists into text and updates the matching row by `domain`, keeping the value exactly as it appears in your sheet.",
+        "height": 420,
+        "width": 640,
+        "color": 7
+      }
+    },
+    {
+      "id": "83c028b2-4ac2-5f18-88b8-c68cb4fc95f1",
+      "name": "Warning sheet",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        -80
+      ],
+      "parameters": {
+        "content": "### Check the sheet first\nThe update step matches on the `domain` column. Make sure that header exists in your tab.",
+        "height": 180,
+        "width": 300,
+        "color": 3
+      }
+    },
+    {
+      "id": "4846f942-36ad-597c-a687-61029c80f75b",
+      "name": "Run every day at 7am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "089fcd5e-8dbb-58a6-be27-491fed0cc926",
+      "name": "Workflow settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        140,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6a347254-ceff-5588-8e45-b27c6e24d7d9",
+              "name": "spreadsheetUrl",
+              "type": "string",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+            },
+            {
+              "id": "2678ec5f-4651-549a-9586-ca3cae11c5cf",
+              "name": "sheetName",
+              "type": "string",
+              "value": "Companies"
+            },
+            {
+              "id": "c629823c-4f0c-5274-8040-e0049be2400c",
+              "name": "batchSize",
+              "type": "number",
+              "value": 25
+            },
+            {
+              "id": "a6c10148-2303-5f1a-9b98-f88aa72d34e7",
+              "name": "maxPagesPerDomain",
+              "type": "number",
+              "value": 5
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1da31eba-efec-5403-9f95-d23d879320e9",
+      "name": "Read company rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        360,
+        300
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Workflow settings').first().json.spreadsheetUrl }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow settings').first().json.sheetName }}"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4bb8c23c-f021-5a90-92ba-ae2c786b2d6f",
+      "name": "Pick domains to enrich",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Keep sheet rows that have a domain and no enriched_at yet, dedupe, cap at batchSize.\nconst settings = $('Workflow settings').first().json;\nconst batchSize = Math.max(1, Number(settings.batchSize) || 25);\nconst norm = (v) => String(v || '').trim().toLowerCase()\n  .replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split(/[\\/?#]/)[0];\n\nconst originals = {};\nfor (const item of $input.all()) {\n  const row = item.json || {};\n  const raw = String(row.domain || '').trim();\n  const host = norm(raw);\n  if (!host || !host.includes('.')) continue;\n  if (String(row.enriched_at || '').trim()) continue;\n  if (!(host in originals)) originals[host] = raw;\n  if (Object.keys(originals).length >= batchSize) break;\n}\nconst domains = Object.keys(originals);\nreturn [{ json: { count: domains.length, domains, originals } }];\n"
+      }
+    },
+    {
+      "id": "7255447f-9a4e-518d-90df-67cba8de7234",
+      "name": "Any domains to enrich?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8eb5e8f3-4283-59cb-b9f3-5a51bdd84e13",
+              "leftValue": "={{ $json.count }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "daf4df01-49d9-5c00-a81b-baf31a8fb3ac",
+      "name": "Enrich domains with Minvaro",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        300
+      ],
+      "parameters": {
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": "minvaro~website-contact-enrichment",
+        "customBody": "={\n  \"domains\": {{ JSON.stringify($json.domains) }},\n  \"maxPagesPerDomain\": {{ Number($('Workflow settings').first().json.maxPagesPerDomain) || 5 }},\n  \"detectTechStack\": true,\n  \"includeGenericEmails\": true,\n  \"respectRobotsTxt\": true\n}",
+        "maxTotalChargeUsd": 1
+      }
+    },
+    {
+      "id": "13495ae2-b132-5c97-ab67-de741e40ce4c",
+      "name": "Shape rows for the sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// One sheet row per enriched domain, matched back to the value used in the sheet.\nconst originals = $('Pick domains to enrich').first().json.originals || {};\nconst norm = (v) => String(v || '').trim().toLowerCase()\n  .replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split(/[\\/?#]/)[0];\nconst list = (v) => (Array.isArray(v) ? v.filter(Boolean).join(', ') : (v || ''));\nconst now = new Date().toISOString();\n\nreturn $input.all().map(({ json: r }) => {\n  const host = norm(r.domain || r.inputUrl);\n  return {\n    json: {\n      domain: originals[host] ?? r.domain,\n      status: r.status || 'error',\n      company_name: r.companyName || '',\n      primary_email: r.primaryEmail || '',\n      all_emails: list(r.emails),\n      phones: list(r.phones),\n      linkedin: r.linkedin || '',\n      twitter: r.twitter || '',\n      facebook: r.facebook || '',\n      instagram: r.instagram || '',\n      tech_stack: list(r.techStack),\n      contact_page: r.contactPage || '',\n      error: r.error || '',\n      enriched_at: now,\n    },\n  };\n});\n"
+      }
+    },
+    {
+      "id": "a425413a-e11d-5acc-9560-73e28a5311cc",
+      "name": "Update company rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1780,
+        300
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Workflow settings').first().json.spreadsheetUrl }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow settings').first().json.sheetName }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "domain"
+          ],
+          "schema": []
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Run every day at 7am": {
+      "main": [
+        [
+          {
+            "node": "Workflow settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow settings": {
+      "main": [
+        [
+          {
+            "node": "Read company rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read company rows": {
+      "main": [
+        [
+          {
+            "node": "Pick domains to enrich",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick domains to enrich": {
+      "main": [
+        [
+          {
+            "node": "Any domains to enrich?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any domains to enrich?": {
+      "main": [
+        [
+          {
+            "node": "Enrich domains with Minvaro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich domains with Minvaro": {
+      "main": [
+        [
+          {
+            "node": "Shape rows for the sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape rows for the sheet": {
+      "main": [
+        [
+          {
+            "node": "Update company rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

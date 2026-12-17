@@ -1,0 +1,275 @@
+{
+  "name": "Daily Shopify competitor price and stock alerts",
+  "summary": "Every morning Apify checks competitor Shopify stores and only price drops, increases, new products and stock changes are logged to Google Sheets and posted to Slack.",
+  "description": "Runs the Minvaro Shopify Product and Price Monitor Actor in monitor mode. The first run saves a baseline and sends nothing; later runs return only changes, which are appended to Google Sheets and summarized in one Slack message.",
+  "tags": [
+    {
+      "title": "ecommerce",
+      "color": "#e4fded"
+    },
+    {
+      "title": "pricing",
+      "color": "#e4fded"
+    }
+  ],
+  "blogUrl": "https://github.com/minvaro-hq/minvaro-examples",
+  "author": "Minvaro",
+  "categories": [
+    "Marketing"
+  ],
+  "pieces": [
+    "@activepieces/piece-schedule",
+    "@activepieces/piece-apify",
+    "@activepieces/piece-google-sheets",
+    "@activepieces/piece-slack"
+  ],
+  "flows": [
+    {
+      "displayName": "Daily Shopify competitor price and stock alerts",
+      "trigger": {
+        "name": "trigger",
+        "type": "PIECE_TRIGGER",
+        "valid": true,
+        "displayName": "Every day at 8:00",
+        "settings": {
+          "input": {
+            "timezone": "UTC",
+            "hour_of_the_day": 8,
+            "run_on_weekends": true
+          },
+          "pieceName": "@activepieces/piece-schedule",
+          "triggerName": "every_day",
+          "pieceVersion": "~0.1.15",
+          "propertySettings": {
+            "timezone": {
+              "type": "MANUAL"
+            },
+            "hour_of_the_day": {
+              "type": "MANUAL"
+            },
+            "run_on_weekends": {
+              "type": "MANUAL"
+            }
+          }
+        },
+        "nextAction": {
+          "name": "step_1",
+          "skip": false,
+          "type": "PIECE",
+          "valid": false,
+          "displayName": "Check competitor stores for changes",
+          "settings": {
+            "input": {
+              "actorSource": "store",
+              "actorid": "Q9IT3aaj1APccjYaF",
+              "input": {
+                "body": {
+                  "stores": [
+                    "allbirds.com",
+                    "kyliecosmetics.com"
+                  ],
+                  "monitorMode": true,
+                  "outputLevel": "variant",
+                  "minDiscountPercent": 0,
+                  "maxProductsPerStore": 500,
+                  "includeSummary": true
+                }
+              },
+              "waitForFinish": true
+            },
+            "pieceName": "@activepieces/piece-apify",
+            "actionName": "runActor",
+            "pieceVersion": "~0.4.8",
+            "propertySettings": {
+              "actorSource": {
+                "type": "MANUAL"
+              },
+              "actorid": {
+                "type": "MANUAL"
+              },
+              "input": {
+                "type": "MANUAL"
+              },
+              "waitForFinish": {
+                "type": "MANUAL"
+              }
+            },
+            "errorHandlingOptions": {
+              "retryOnFailure": {
+                "value": false
+              },
+              "continueOnFailure": {
+                "value": false
+              }
+            }
+          },
+          "nextAction": {
+            "name": "step_2",
+            "skip": false,
+            "type": "CODE",
+            "valid": true,
+            "displayName": "Keep changes and build digest",
+            "settings": {
+              "input": {
+                "items": "{{step_1['datasetItems']}}"
+              },
+              "sourceCode": {
+                "code": "export const code = async (inputs) => {\n  // Keep changed rows, build sheet rows and one Slack digest.\n  const items = Array.isArray(inputs.items) ? inputs.items : [];\n  const changes = items.filter((r) => r.changeType);\n  const errors = items.filter((r) => r.type === 'error');\n  const now = new Date().toISOString();\n  const rows = changes.map((r) => ({\n    detected_at: now, store: r.store, change: r.changeType, product: r.productTitle || '', variant: r.variantTitle || '',\n    price: r.price ?? r.minPrice ?? '', previous_price: r.previousPrice ?? '', change_percent: r.priceChangePercent ?? '', url: r.url || '',\n  }));\n  const lines = changes.slice(0, 25).map((r) => `- ${r.changeType}: ${r.productTitle}${r.variantTitle ? ' / ' + r.variantTitle : ''} (${r.store}) ${r.previousPrice != null ? r.previousPrice + ' -> ' : ''}${r.price ?? r.minPrice ?? ''} ${r.url}`);\n  if (changes.length > 25) lines.push(`- and ${changes.length - 25} more in the sheet`);\n  for (const e of errors) lines.push(`Store error ${e.store}: ${e.error}`);\n  return { reportCount: changes.length + errors.length, rows, message: `Shopify changes today (${changes.length})\\n` + lines.join('\\n') };\n};\n",
+                "packageJson": "{}"
+              },
+              "errorHandlingOptions": {
+                "retryOnFailure": {
+                  "value": false
+                },
+                "continueOnFailure": {
+                  "value": false
+                }
+              }
+            },
+            "nextAction": {
+              "name": "step_3",
+              "skip": false,
+              "type": "ROUTER",
+              "valid": true,
+              "displayName": "Any changes today?",
+              "settings": {
+                "branches": [
+                  {
+                    "branchName": "Yes",
+                    "branchType": "CONDITION",
+                    "conditions": [
+                      [
+                        {
+                          "operator": "NUMBER_IS_GREATER_THAN",
+                          "firstValue": "{{step_2['reportCount']}}",
+                          "secondValue": "0"
+                        }
+                      ]
+                    ]
+                  },
+                  {
+                    "branchName": "Otherwise",
+                    "branchType": "FALLBACK"
+                  }
+                ],
+                "executionType": "EXECUTE_FIRST_MATCH"
+              },
+              "children": [
+                {
+                  "name": "step_4",
+                  "skip": false,
+                  "type": "PIECE",
+                  "valid": false,
+                  "displayName": "Append changes to Google Sheets",
+                  "settings": {
+                    "input": {
+                      "spreadsheetId": "",
+                      "sheetId": 0,
+                      "includeTeamDrives": false,
+                      "input_type": "json",
+                      "headerRow": 1,
+                      "values": {
+                        "values": "{{step_2['rows']}}"
+                      },
+                      "overwrite": false,
+                      "as_string": false,
+                      "check_for_duplicate": false,
+                      "check_for_duplicate_column": {}
+                    },
+                    "pieceName": "@activepieces/piece-google-sheets",
+                    "actionName": "google-sheets-insert-multiple-rows",
+                    "pieceVersion": "~0.14.6",
+                    "propertySettings": {
+                      "spreadsheetId": {
+                        "type": "MANUAL"
+                      },
+                      "sheetId": {
+                        "type": "MANUAL"
+                      },
+                      "includeTeamDrives": {
+                        "type": "MANUAL"
+                      },
+                      "input_type": {
+                        "type": "MANUAL"
+                      },
+                      "headerRow": {
+                        "type": "MANUAL"
+                      },
+                      "values": {
+                        "type": "MANUAL"
+                      },
+                      "overwrite": {
+                        "type": "MANUAL"
+                      },
+                      "as_string": {
+                        "type": "MANUAL"
+                      },
+                      "check_for_duplicate": {
+                        "type": "MANUAL"
+                      },
+                      "check_for_duplicate_column": {
+                        "type": "MANUAL"
+                      }
+                    },
+                    "errorHandlingOptions": {
+                      "retryOnFailure": {
+                        "value": false
+                      },
+                      "continueOnFailure": {
+                        "value": false
+                      }
+                    }
+                  },
+                  "nextAction": {
+                    "name": "step_5",
+                    "skip": false,
+                    "type": "PIECE",
+                    "valid": false,
+                    "displayName": "Send price digest to Slack",
+                    "settings": {
+                      "input": {
+                        "channel": "",
+                        "text": "{{step_2['message']}}",
+                        "sendAsBot": true,
+                        "unfurlLinks": false
+                      },
+                      "pieceName": "@activepieces/piece-slack",
+                      "actionName": "send_channel_message",
+                      "pieceVersion": "~0.11.5",
+                      "propertySettings": {
+                        "channel": {
+                          "type": "MANUAL"
+                        },
+                        "text": {
+                          "type": "MANUAL"
+                        },
+                        "sendAsBot": {
+                          "type": "MANUAL"
+                        },
+                        "unfurlLinks": {
+                          "type": "MANUAL"
+                        }
+                      },
+                      "errorHandlingOptions": {
+                        "retryOnFailure": {
+                          "value": false
+                        },
+                        "continueOnFailure": {
+                          "value": false
+                        }
+                      }
+                    }
+                  }
+                },
+                null
+              ]
+            }
+          }
+        }
+      },
+      "valid": false,
+      "notes": [],
+      "schemaVersion": "16"
+    }
+  ]
+}

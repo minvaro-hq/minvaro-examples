@@ -1,0 +1,471 @@
+{
+  "name": "Daily new jobs at target companies from Greenhouse, Lever and Ashby to Slack and Google Sheets (Apify)",
+  "nodes": [
+    {
+      "id": "1e04b856-8cd9-5ea3-9f12-b0ed568b88cd",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -240
+      ],
+      "parameters": {
+        "content": "## New jobs at your target companies, daily in Slack and Google Sheets\n\n### Who it's for\nRecruiters, job seekers and sales teams who use hiring as a buying signal. Track a list of companies and hear only about roles posted since the last run.\n\n### How it works\n1. A Schedule Trigger runs every morning and reads your companies and filters from **Workflow settings**.\n2. The Apify node runs the [ATS Jobs Radar](https://apify.com/minvaro/ats-jobs-radar) Actor with `onlyNewJobs` on. It reads public job boards on Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters, detecting the board from a company website when needed, and remembers which jobs it already returned under your `monitorId`.\n3. New jobs are appended to a Google Sheet, and one Slack message per run lists them grouped by company.\n\nThe **first run returns every current opening** that matches your filters, because nothing has been seen yet. From the second run on you only get new postings.\n\n### Setup\n- Connect **Apify**, **Google Sheets** and **Slack** credentials.\n- In **Workflow settings**, list companies (board slugs like `stripe`, domains like `figma.com`, or board URLs), optional keywords and locations (comma separated), the Slack channel and the sheet URL and tab.\n- The sheet tab needs a header row: `found_at, company, title, department, location, remote, posted_at, ats, url`.\n\n### Customization\nUse a different `monitorId` per list so two workflows do not share memory. Set `remoteOnly` to true for remote roles only. Each run is capped at 1 USD in the Apify node.\n\n### Limitations\nCompanies that host jobs on other systems (Workday, custom pages) are skipped and do not stop the run.",
+        "height": 1160,
+        "width": 560
+      }
+    },
+    {
+      "id": "4998b512-01ec-5a01-b85a-f3c149bcc283",
+      "name": "Section fetch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -140,
+        100
+      ],
+      "parameters": {
+        "content": "## 1. Fetch new jobs\nOne Actor run for all companies. `onlyNewJobs` with a fixed `monitorId` returns only postings not seen in earlier runs.",
+        "height": 420,
+        "width": 900,
+        "color": 7
+      }
+    },
+    {
+      "id": "a9f03ffc-01c3-5aa9-a041-dca2ca068432",
+      "name": "Section history",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -140
+      ],
+      "parameters": {
+        "content": "## 2. Keep a hiring log\nEach new job becomes one row, ready to filter, chart or join with your CRM.",
+        "height": 360,
+        "width": 680,
+        "color": 7
+      }
+    },
+    {
+      "id": "fc7c722a-6dea-5a7d-8c63-b8e2cb60448f",
+      "name": "Section alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        800,
+        260
+      ],
+      "parameters": {
+        "content": "## 3. Slack digest\nGrouped by company with up to `maxTitlesPerCompany` links each. Days with no new jobs send nothing.",
+        "height": 360,
+        "width": 900,
+        "color": 7
+      }
+    },
+    {
+      "id": "e9092d79-44f1-5a08-a98f-4802633cc7b2",
+      "name": "Section failures",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -140,
+        600
+      ],
+      "parameters": {
+        "content": "## 4. If a run fails\nOptional: pick this workflow as its own error workflow in the workflow settings to get the error in Slack.",
+        "height": 300,
+        "width": 560,
+        "color": 7
+      }
+    },
+    {
+      "id": "60433337-fd66-516d-90d0-ef4ca3685fcc",
+      "name": "Run every day at 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1fc747bf-36fe-540b-8a73-c5235d5e69f4",
+      "name": "Workflow settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        140,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cec6bb99-9ab2-5407-81d3-bb55cbeee882",
+              "name": "companies",
+              "type": "string",
+              "value": "stripe, figma.com, jobs.ashbyhq.com/ramp"
+            },
+            {
+              "id": "440ccc00-0958-5063-9add-26bdc7b7cf24",
+              "name": "keywords",
+              "type": "string",
+              "value": "engineer, data"
+            },
+            {
+              "id": "01cbd522-57de-5897-8073-52f510394ed6",
+              "name": "locations",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "27e4f112-79a4-5704-ae3f-58abdacc9bf0",
+              "name": "remoteOnly",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "cf10ff52-deec-5e07-b4c1-f28d286005bb",
+              "name": "monitorId",
+              "type": "string",
+              "value": "target-accounts"
+            },
+            {
+              "id": "5725f6ad-fd82-5fb5-b890-c88487e031f6",
+              "name": "maxTitlesPerCompany",
+              "type": "number",
+              "value": 5
+            },
+            {
+              "id": "0a01e874-da33-5f07-a6df-1bbcfa8c343f",
+              "name": "slackChannel",
+              "type": "string",
+              "value": "#hiring-signals"
+            },
+            {
+              "id": "9bdddf15-08de-542b-ae45-c34aef2063e9",
+              "name": "spreadsheetUrl",
+              "type": "string",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+            },
+            {
+              "id": "c92394ae-2886-549a-868d-29dc450b55a3",
+              "name": "sheetName",
+              "type": "string",
+              "value": "New jobs"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2b489cae-1c14-5fdc-bdfb-2f9510dff7ec",
+      "name": "Fetch new jobs since last run",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        380,
+        300
+      ],
+      "parameters": {
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": "minvaro~ats-jobs-radar",
+        "customBody": "={\n  \"companies\": {{ JSON.stringify($json.companies.split(',').map((s) => s.trim()).filter(Boolean)) }},\n  \"keywords\": {{ JSON.stringify(String($json.keywords || '').split(',').map((s) => s.trim()).filter(Boolean)) }},\n  \"locations\": {{ JSON.stringify(String($json.locations || '').split(',').map((s) => s.trim()).filter(Boolean)) }},\n  \"remoteOnly\": {{ $json.remoteOnly === true }},\n  \"onlyNewJobs\": true,\n  \"monitorId\": {{ JSON.stringify($json.monitorId || 'default') }},\n  \"includeDescription\": false\n}",
+        "maxTotalChargeUsd": 1
+      }
+    },
+    {
+      "id": "82762542-daeb-5de8-8757-219361546dba",
+      "name": "Keep job rows",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "669a4a82-f5d4-54bf-8d13-39e742f19bd2",
+              "leftValue": "={{ $json.jobId }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b1cdf83a-c781-5435-aa9a-479b7c4e9256",
+      "name": "Shape job rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// One hiring log row per new job.\nconst now = new Date().toISOString();\nreturn $input.all().map(({ json: j }) => ({\n  json: {\n    found_at: now,\n    company: j.company || j.companySlug || '',\n    title: j.title || '',\n    department: j.department || j.team || '',\n    location: j.location || '',\n    remote: j.remote === true ? 'yes' : 'no',\n    posted_at: j.postedAt || '',\n    ats: j.ats || '',\n    url: j.url || j.applyUrl || '',\n  },\n}));\n"
+      }
+    },
+    {
+      "id": "79d7d4ca-454e-5c9e-8158-f343c098a7e2",
+      "name": "Append jobs to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1300,
+        0
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Workflow settings').first().json.spreadsheetUrl }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow settings').first().json.sheetName }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e72fc8b8-e7dd-5505-a8dc-72e3e2bb38a6",
+      "name": "Group new jobs by company",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        440
+      ],
+      "parameters": {
+        "jsCode": "// Group new jobs by company for one Slack message.\nconst settings = $('Workflow settings').first().json;\nconst MAX = Math.max(1, Number(settings.maxTitlesPerCompany) || 5);\nconst jobs = $input.all().map((i) => i.json);\n\nconst byCompany = {};\nfor (const j of jobs) (byCompany[j.company || j.companySlug] ||= []).push(j);\nconst companies = Object.entries(byCompany).sort((a, b) => b[1].length - a[1].length);\n\nconst lines = [];\nfor (const [company, list] of companies) {\n  lines.push(`*${company}*: ${list.length} new`);\n  for (const j of list.slice(0, MAX)) {\n    const where = [j.location, j.remote ? 'remote' : ''].filter(Boolean).join(', ');\n    lines.push(`- <${j.url || j.applyUrl}|${j.title}>${where ? ` (${where})` : ''}`);\n  }\n  if (list.length > MAX) lines.push(`- and ${list.length - MAX} more in the sheet`);\n}\nconst message = jobs.length ? `New jobs at your target companies: ${jobs.length} across ${companies.length} companies\\n` + lines.join('\\n') : '';\nreturn [{ json: { newCount: jobs.length, companyCount: companies.length, message } }];\n"
+      }
+    },
+    {
+      "id": "66f2c41c-1ffc-5053-9027-0ceea3f8845f",
+      "name": "Any new jobs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1080,
+        440
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9ae02300-0379-57cb-8a7a-9dac2288012c",
+              "leftValue": "={{ $json.newCount }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a3a93c6c-75f6-5aa5-8276-134a43ff74f7",
+      "name": "Send new jobs to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        440
+      ],
+      "parameters": {
+        "select": "channel",
+        "resource": "message",
+        "operation": "post",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow settings').first().json.slackChannel }}"
+        },
+        "text": "={{ $json.message }}",
+        "otherOptions": {}
+      }
+    },
+    {
+      "id": "82b1a8cb-28d4-5d0f-b676-4ed5f5ddb924",
+      "name": "When a run fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        760
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "194c6414-751a-5410-bed0-ac2d24a02b06",
+      "name": "Post the error to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        180,
+        760
+      ],
+      "parameters": {
+        "select": "channel",
+        "resource": "message",
+        "operation": "post",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#hiring-signals"
+        },
+        "text": "=ATS jobs radar workflow failed: {{ $json.execution.error.message }}. Execution: {{ $json.execution.url }}",
+        "otherOptions": {}
+      }
+    }
+  ],
+  "connections": {
+    "Run every day at 8am": {
+      "main": [
+        [
+          {
+            "node": "Workflow settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow settings": {
+      "main": [
+        [
+          {
+            "node": "Fetch new jobs since last run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch new jobs since last run": {
+      "main": [
+        [
+          {
+            "node": "Keep job rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep job rows": {
+      "main": [
+        [
+          {
+            "node": "Shape job rows",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Group new jobs by company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape job rows": {
+      "main": [
+        [
+          {
+            "node": "Append jobs to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group new jobs by company": {
+      "main": [
+        [
+          {
+            "node": "Any new jobs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any new jobs?": {
+      "main": [
+        [
+          {
+            "node": "Send new jobs to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When a run fails": {
+      "main": [
+        [
+          {
+            "node": "Post the error to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

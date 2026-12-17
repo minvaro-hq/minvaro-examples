@@ -94,6 +94,18 @@ Example client configuration (`mcpServers` block):
 
 Clients that support OAuth can connect to `https://mcp.apify.com` and sign in with Apify instead of passing a header. Then ask your agent things like "Which of these 20 companies posted the most security roles this month?" and it calls the tool for you. See https://docs.apify.com/platform/integrations/mcp for client-specific setup.
 
+## No-code automation templates
+
+Ready-to-import workflows that run Minvaro tools on a schedule and send only what changed. No credentials are included; you connect your own Apify, Google Sheets and Slack accounts after import.
+
+| Workflow | n8n | Activepieces | Make |
+|---|---|---|---|
+| Enrich company domains in Google Sheets with emails, socials and tech stack | [JSON](n8n/website-contact-enrichment-google-sheets.json) | [JSON](activepieces/website-contact-enrichment-google-sheets.json) | [Blueprint](make/website-contact-enrichment-google-sheets.blueprint.json) |
+| Daily Shopify competitor price and stock alerts | [JSON](n8n/shopify-price-monitor-slack-alerts.json) | [JSON](activepieces/shopify-price-monitor-slack-alerts.json) | [Blueprint](make/shopify-price-monitor-slack-alerts.blueprint.json) |
+| New jobs at target companies, daily | [JSON](n8n/ats-jobs-radar-slack-digest.json) | [JSON](activepieces/ats-jobs-radar-slack-digest.json) | [Blueprint](make/ats-jobs-radar-slack-digest.blueprint.json) |
+
+Setup notes for each platform are in [n8n/](n8n/README.md), [activepieces/](activepieces/README.md) and [make/](make/README.md).
+
 ## Tools in detail
 
 ### [ATS Jobs Radar](https://apify.com/minvaro/ats-jobs-radar)
