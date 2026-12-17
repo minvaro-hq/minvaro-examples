@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.minvaro-hq/minvaro-web-data",
+  "title": "Minvaro Web Data Tools",
+  "description": "Job postings, hiring signals, app reviews, Shopify prices, contact enrichment and domain checks.",
+  "version": "1.0.0",
+  "websiteUrl": "https://minvaro-hq.github.io/",
+  "repository": {
+    "url": "https://github.com/minvaro-hq/minvaro-examples",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com/?tools=minvaro/ats-jobs-radar,minvaro/company-hiring-signals,minvaro/brand-name-domain-finder,minvaro/app-store-review-insights,minvaro/google-play-review-insights,minvaro/shopify-price-monitor,minvaro/website-contact-enrichment",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Your own Apify API token as 'Bearer <token>'. Create one free at https://console.apify.com/settings/integrations. Runs are billed to your Apify account under each tool's pricing.",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
