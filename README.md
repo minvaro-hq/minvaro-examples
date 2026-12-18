@@ -98,6 +98,10 @@ Clients that support OAuth can connect to `https://mcp.apify.com` and sign in wi
 
 **No Apify account?** An agent can buy a prepaid, spend-capped Apify token at [agi.apify.com](https://agi.apify.com/AGENTS.md) with x402, MPP, a card or Skyfire (minimum USD 1) and use it as the Bearer token.
 
+## Agent frameworks (OpenAI Agents SDK, LangChain, LlamaIndex, Google ADK, CrewAI, n8n)
+
+Ready examples that load the Minvaro tools from the remote MCP server are in [agents/](agents/README.md), plus an n8n AI Agent with MCP Client Tool workflow: [n8n/ai-agent-minvaro-mcp-client.json](n8n/ai-agent-minvaro-mcp-client.json). A static demo page is on Hugging Face: https://huggingface.co/spaces/minvaro/minvaro-web-data-mcp
+
 ## Agent skills (Claude Code, Codex)
 
 Ready-made Agent Skills (SKILL.md packages) for AI coding agents that support them, such as Claude Code, Claude apps and Codex, are in [skills/](skills/). Each skill tells the agent when to use a Minvaro tool, how to call it through the Apify API with your own `APIFY_TOKEN`, and which output fields matter, with a standard-library Python script in `scripts/run_actor.py`.

@@ -1,0 +1,124 @@
+{
+  "name": "AI Agent with Minvaro web data tools (MCP Client)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## AI Agent + Minvaro MCP tools\nChat with an agent that can pull open jobs from Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters boards, company hiring signals, App Store and Google Play reviews, and domain checks.\n\n**Setup**\n1. MCP Client Tool: create a Bearer Auth credential with your Apify API token (console.apify.com/settings/integrations).\n2. OpenAI Chat Model: add your OpenAI credential (or swap in any chat model).\n3. Open the chat and try: *List jobs posted in the last 7 days at stripe.com and figma.com that mention data engineer, with links.*\n\nRuns bill your own Apify account per result. Registry name: io.github.minvaro-hq/minvaro-web-data",
+        "height": 420,
+        "width": 420
+      },
+      "id": "a1",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "a2",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "minvaro-mcp-chat"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You answer with public web data from the Minvaro tools. Pick the tool by data type: jobs at specific companies -> ats-jobs-radar; hiring momentum per company -> company-hiring-signals; app reviews -> app-store-review-insights or google-play-review-insights; brand names and domains -> brand-name-domain-finder. Keep maxResults or maxItems small (50 or less) unless asked. Cite the source URL of each row."
+        }
+      },
+      "id": "a3",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "a4",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://mcp.apify.com/?tools=minvaro/ats-jobs-radar,minvaro/company-hiring-signals,minvaro/brand-name-domain-finder,minvaro/app-store-review-insights,minvaro/google-play-review-insights",
+        "serverTransport": "httpStreamable",
+        "authentication": "bearerAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "a5",
+      "name": "Minvaro MCP tools",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [
+        420,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Minvaro MCP tools": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
