@@ -1,0 +1,263 @@
+{
+ "name": "Job feed: new Greenhouse, Lever, Ashby and Workable jobs daily to your job board ingest endpoint (Apify)",
+ "nodes": [
+  {
+   "id": "1b880c12-4d42-55a1-840a-481dad307a44",
+   "name": "Overview",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -760,
+    -240
+   ],
+   "parameters": {
+    "content": "## Job feed: new ATS jobs every day to your job board's ingest endpoint\n\n### Who it's for\nJob boards, aggregators and career platforms that need fresh jobs straight from employers' own applicant tracking systems.\n\n### How it works\n1. A daily Schedule Trigger reads your companies and endpoint from **Workflow settings**.\n2. [ATS Jobs Radar](https://apify.com/minvaro/ats-jobs-radar) runs in monitor mode (`onlyNewJobs` with a fixed `monitorId`) across Greenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters and Rippling, and returns only jobs it has not returned before for that monitorId.\n3. Each job is normalized and POSTed as JSON to your ingest URL. Upsert by `ats` + `jobId`.\n\nThe **first run returns the full snapshot** of current openings. A run with no new jobs charges nothing.\n\n### Setup\n- Connect **Apify** (and **Slack** for errors).\n- In **Workflow settings** fill companies (careers URLs or `ats:slug`, comma separated), `monitorId`, `ingestUrl` and optional `ingestToken`.\n\n### Cost and caps\nUSD 0.0015 per job (USD 1.50 per 1,000). The Apify node is capped with `maxTotalChargeUsd` = 2 and `maxResults` = 1300.\n\n### Limitations\nNo Workday yet. No closed-job event: run a full snapshot (monitor off) weekly and expire jobs that no longer appear.",
+    "height": 1100,
+    "width": 560
+   }
+  },
+  {
+   "id": "9da11a80-5c9c-52c7-bc0e-4f104c9df7e9",
+   "name": "Section feed",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -140,
+    100
+   ],
+   "parameters": {
+    "content": "## 1. New jobs since the last run\nOne monitor-mode run for all companies, capped at 2 USD.\n\n## 2. Deliver\nOne POST per job, 50 per second at most.",
+    "height": 420,
+    "width": 1400,
+    "color": 7
+   }
+  },
+  {
+   "id": "372b4f62-0e1d-5aad-be82-4aa3bd17c502",
+   "name": "Every day at 6am",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    -80,
+    300
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "triggerAtHour": 6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "0a0493f9-81f8-5062-ad8c-f1653dc7134e",
+   "name": "Workflow settings",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    140,
+    300
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "6198d42b-4026-583f-b862-143d973e4762",
+       "name": "companies",
+       "type": "string",
+       "value": "greenhouse:stripe, greenhouse:figma, lever:palantir, ashby:ramp, apply.workable.com/huggingface, careers.smartrecruiters.com/Wise"
+      },
+      {
+       "id": "c6b60ffc-7c93-5465-bf02-ddd6d777cba4",
+       "name": "monitorId",
+       "type": "string",
+       "value": "job-feed-main"
+      },
+      {
+       "id": "0b283e47-0c95-5a68-9f7c-29cdc50ea786",
+       "name": "includeDescription",
+       "type": "boolean",
+       "value": true
+      },
+      {
+       "id": "247d836a-21ad-5a05-bdd6-446725cedd4b",
+       "name": "ingestUrl",
+       "type": "string",
+       "value": "https://example.com/api/jobs/ingest"
+      },
+      {
+       "id": "a0b85356-2843-55cc-9bef-b40622c0730a",
+       "name": "ingestToken",
+       "type": "string",
+       "value": ""
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "d4adf7d1-55b1-52b9-9ca0-189e77394082",
+   "name": "New jobs since last run (ATS Jobs Radar)",
+   "type": "@apify/n8n-nodes-apify.apify",
+   "typeVersion": 1,
+   "position": [
+    380,
+    300
+   ],
+   "parameters": {
+    "resource": "Actors",
+    "operation": "Run actor and get dataset",
+    "actorId": "minvaro~ats-jobs-radar",
+    "customBody": "={\n  \"companies\": {{ JSON.stringify(String($json.companies || '').split(',').map((s) => s.trim()).filter(Boolean)) }},\n  \"onlyNewJobs\": true,\n  \"monitorId\": {{ JSON.stringify($json.monitorId || 'job-feed-main') }},\n  \"includeDescription\": {{ $json.includeDescription === true }},\n  \"maxJobsPerCompany\": 2000,\n  \"maxResults\": 1300\n}",
+    "maxTotalChargeUsd": 2
+   }
+  },
+  {
+   "id": "386d4c88-aaad-5622-adfb-d629435513cc",
+   "name": "Normalize job records",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    620,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Normalize each new job into the record your job board ingests.\nreturn $input.all().filter((i) => i.json.jobId).map(({ json: j }) => ({\n  json: {\n    id: `${j.ats}:${j.companySlug || j.company}:${j.jobId}`,\n    ats: j.ats, company: j.company, title: j.title,\n    department: j.department || j.team || null,\n    location: j.location || null, country: j.country || null, remote: j.remote === true,\n    salary_min: j.salary ? j.salary.min : null, salary_max: j.salary ? j.salary.max : null, salary_currency: j.salary ? j.salary.currency : null,\n    posted_at: j.postedAt || null, url: j.url, apply_url: j.applyUrl || j.url,\n    description: j.description || null,\n  },\n}));\n"
+   }
+  },
+  {
+   "id": "3e97eaf4-be29-53d9-a2dd-36d94e1654f9",
+   "name": "POST job to ingest endpoint",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1080,
+    300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Workflow settings').first().json.ingestUrl }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $('Workflow settings').first().json.ingestToken }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 50,
+       "batchInterval": 1000
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "87d168e4-86da-5022-8fb5-85662813373b",
+   "name": "When a run fails",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    -80,
+    700
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "9deb1bd0-963a-5fb7-adc2-03843b4cb8a3",
+   "name": "Post the error to Slack",
+   "type": "n8n-nodes-base.slack",
+   "typeVersion": 2.2,
+   "position": [
+    180,
+    700
+   ],
+   "parameters": {
+    "select": "channel",
+    "resource": "message",
+    "operation": "post",
+    "channelId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "#job-feed"
+    },
+    "text": "=Job feed workflow failed: {{ $json.execution.error.message }}. Execution: {{ $json.execution.url }}",
+    "otherOptions": {}
+   }
+  }
+ ],
+ "connections": {
+  "Every day at 6am": {
+   "main": [
+    [
+     {
+      "node": "Workflow settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Workflow settings": {
+   "main": [
+    [
+     {
+      "node": "New jobs since last run (ATS Jobs Radar)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "New jobs since last run (ATS Jobs Radar)": {
+   "main": [
+    [
+     {
+      "node": "Normalize job records",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Normalize job records": {
+   "main": [
+    [
+     {
+      "node": "POST job to ingest endpoint",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "When a run fails": {
+   "main": [
+    [
+     {
+      "node": "Post the error to Slack",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}

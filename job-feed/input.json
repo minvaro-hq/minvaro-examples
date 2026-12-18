@@ -1,0 +1,14 @@
+{
+  "companies": [
+    "greenhouse:stripe",
+    "greenhouse:figma",
+    "lever:palantir",
+    "ashby:ramp",
+    "apply.workable.com/huggingface"
+  ],
+  "onlyNewJobs": true,
+  "monitorId": "job-feed-main",
+  "includeDescription": true,
+  "maxJobsPerCompany": 2000,
+  "maxResults": 1300
+}

@@ -1,0 +1,124 @@
+{
+  "name": "Job feed: new ATS jobs to your ingest endpoint by HTTP POST (Minvaro on Apify)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:runActorNew",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "actor_search_type": "store",
+        "runSync": true,
+        "actorId": "xIhkoq9RTOmg2hoTD",
+        "inputBodyxIhkoq9RTOmg2hoTD": "{\n  \"companies\": [\n    \"greenhouse:stripe\",\n    \"greenhouse:figma\",\n    \"lever:palantir\",\n    \"ashby:ramp\",\n    \"apply.workable.com/huggingface\"\n  ],\n  \"onlyNewJobs\": true,\n  \"monitorId\": \"job-feed-main\",\n  \"includeDescription\": false,\n  \"maxResults\": 1300\n}",
+        "timeout": "600",
+        "memory": 1024,
+        "maxTotalChargeUsd": "2"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "apify:fetchDatasetItems",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "datasetId": "{{1.defaultDatasetId}}",
+        "type": "clean",
+        "format": "json",
+        "limit": "1000"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "url": "https://example.com/api/jobs/ingest",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer YOUR_INGEST_TOKEN"
+          }
+        ],
+        "qs": [],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "parseResponse": false,
+        "timeout": "30",
+        "data": "{\"id\": \"{{2.ats}}:{{2.companySlug}}:{{2.jobId}}\", \"ats\": \"{{2.ats}}\", \"company\": \"{{2.company}}\", \"title\": \"{{replace(2.title; \"\\\"\"; \"'\")}}\", \"location\": \"{{2.location}}\", \"remote\": {{if(2.remote; true; false)}}, \"posted_at\": \"{{2.postedAt}}\", \"url\": \"{{2.url}}\", \"apply_url\": \"{{2.applyUrl}}\"}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Job rows only",
+        "conditions": [
+          [
+            {
+              "a": "{{2.jobId}}",
+              "o": "exist"
+            }
+          ]
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

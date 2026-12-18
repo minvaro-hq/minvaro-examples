@@ -1,0 +1,17 @@
+{
+  "companies": [
+    "databricks",
+    "gitlab.com",
+    "supabase",
+    "clickhouse",
+    "sentry",
+    "vanta",
+    "linear.app"
+  ],
+  "signalKeywords": [
+    "engineer",
+    "developer"
+  ],
+  "includeJobTitles": false,
+  "maxItems": 50
+}

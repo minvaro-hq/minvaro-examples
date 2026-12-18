@@ -1,0 +1,140 @@
+{
+  "name": "Staffing BD: companies with 20+ open engineering roles to Google Sheets (Minvaro on Apify)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:runActorNew",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "actor_search_type": "store",
+        "runSync": true,
+        "actorId": "P0tdtzW6Z9fpfLksd",
+        "inputBodyP0tdtzW6Z9fpfLksd": "{\n  \"companies\": [\n    \"databricks\",\n    \"gitlab.com\",\n    \"supabase\",\n    \"clickhouse\",\n    \"sentry\",\n    \"vanta\",\n    \"linear.app\"\n  ],\n  \"signalKeywords\": [\n    \"engineer\"\n  ],\n  \"includeJobTitles\": false\n}",
+        "timeout": "600",
+        "memory": 1024,
+        "maxTotalChargeUsd": "1"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "apify:fetchDatasetItems",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "datasetId": "{{1.defaultDatasetId}}",
+        "type": "clean",
+        "format": "json",
+        "limit": "1000"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "google-sheets:addRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "spreadsheetId": "",
+        "sheetId": "Accounts",
+        "includesHeaders": true,
+        "insertDataOption": "INSERT_ROWS",
+        "valueInputOption": "USER_ENTERED",
+        "values": {
+          "0": "{{formatDate(now; \"YYYY-MM-DD\")}}",
+          "1": "{{2.company}}",
+          "2": "{{2.ats}}",
+          "3": "{{2.openJobs}}",
+          "4": "{{get(2.signalKeywordMatches; \"1.openJobs\")}}",
+          "5": "{{2.newJobsLast30Days}}",
+          "6": "{{2.hiringMomentumScore}}",
+          "7": "{{2.careersBoardUrl}}"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      },
+      "filter": {
+        "name": "20+ engineering roles",
+        "conditions": [
+          [
+            {
+              "a": "{{2.status}}",
+              "o": "text:equal",
+              "b": "ok"
+            },
+            {
+              "a": "{{get(2.signalKeywordMatches; \"1.openJobs\")}}",
+              "o": "number:greaterorequal",
+              "b": "20"
+            }
+          ]
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

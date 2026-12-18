@@ -1,0 +1,409 @@
+{
+ "name": "Staffing BD: accounts with 20+ engineering roles and their roles open 60+ days, weekly to Google Sheets and Slack (Apify)",
+ "nodes": [
+  {
+   "id": "1b880c12-4d42-55a1-840a-481dad307a44",
+   "name": "Overview",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -760,
+    -240
+   ],
+   "parameters": {
+    "content": "## Staffing BD: accounts with N+ engineering roles, and their roles open M+ days\n\n### Who it's for\nStaffing, IT recruiting and RPO teams that pitch companies hiring many engineers, and roles that have stayed open too long.\n\n### How it works\n1. Every Monday the workflow reads your target companies and thresholds from **Workflow settings**.\n2. [Company Hiring Signals](https://apify.com/minvaro/company-hiring-signals) scores each company from its own job board and counts open roles whose title contains `engineer`.\n3. Accounts at or above `minEngineeringRoles` (default 20) go to the **Accounts** tab.\n4. [ATS Jobs Radar](https://apify.com/minvaro/ats-jobs-radar) reads the open roles of those accounts; roles first published `minDaysOpen` (default 60) or more days ago go to the **Roles open long** tab and one Slack digest.\n\n### Setup\n- Connect **Apify**, **Google Sheets** and **Slack**.\n- In **Workflow settings** fill companies (websites, careers URLs or names, comma separated), the sheet URL, both tab names and the Slack channel.\n- Header rows: Accounts `run_date, company, ats, openJobs, engineerRoles, newJobsLast30Days, hiringMomentumScore, careersBoardUrl`; Roles `run_date, company, title, location, first_published, days_open, url`.\n\n### Cost and caps\nCompany Hiring Signals USD 0.01 per company, ATS Jobs Radar USD 0.0015 per job. Each Apify node is capped with `maxTotalChargeUsd` (1 and 2 USD).\n\n### Limitations\nGreenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters and Rippling only (no Workday yet). Days open come from the board's first-published date; reposted roles reset it.",
+    "height": 1180,
+    "width": 560
+   }
+  },
+  {
+   "id": "1cb880e0-99f4-55e2-9b91-9df805327628",
+   "name": "Section accounts",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -140,
+    100
+   ],
+   "parameters": {
+    "content": "## 1. Accounts with many engineering roles\nOne Company Hiring Signals run for the whole list, capped at 1 USD.",
+    "height": 420,
+    "width": 1120,
+    "color": 7
+   }
+  },
+  {
+   "id": "53676c20-698a-5ca5-9043-b3670cae2efa",
+   "name": "Section roles",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1000,
+    100
+   ],
+   "parameters": {
+    "content": "## 2. Roles open too long\nOne ATS Jobs Radar run on the qualifying boards, capped at 2 USD. Days open computed from postedAt.",
+    "height": 420,
+    "width": 1150,
+    "color": 7
+   }
+  },
+  {
+   "id": "05562e59-7330-52f9-955b-6b3e9eb50643",
+   "name": "Every Monday 7am",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    -80,
+    300
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "weeks",
+       "triggerAtDay": [
+        1
+       ],
+       "triggerAtHour": 7
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "0a0493f9-81f8-5062-ad8c-f1653dc7134e",
+   "name": "Workflow settings",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    140,
+    300
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "6198d42b-4026-583f-b862-143d973e4762",
+       "name": "companies",
+       "type": "string",
+       "value": "databricks, gitlab.com, supabase, clickhouse, sentry, vanta, linear.app"
+      },
+      {
+       "id": "3f36ca9e-20e9-50a2-a754-4b7544658e14",
+       "name": "minEngineeringRoles",
+       "type": "number",
+       "value": 20
+      },
+      {
+       "id": "84b0d787-49ce-5b0d-b664-a9345cc8224c",
+       "name": "minDaysOpen",
+       "type": "number",
+       "value": 60
+      },
+      {
+       "id": "40960346-e56e-5105-bd35-efe71b87a534",
+       "name": "spreadsheetUrl",
+       "type": "string",
+       "value": ""
+      },
+      {
+       "id": "57b39f0f-d3ba-5799-aa76-d2a82aa3497e",
+       "name": "accountsTab",
+       "type": "string",
+       "value": "Accounts"
+      },
+      {
+       "id": "d89b5bac-fbff-5c15-877c-1c152becca56",
+       "name": "rolesTab",
+       "type": "string",
+       "value": "Roles open long"
+      },
+      {
+       "id": "6350dd15-47f9-5c21-b94d-c1a218934d33",
+       "name": "slackChannel",
+       "type": "string",
+       "value": "#staffing-bd"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "7370efaa-51b0-55e7-b3fa-66dcc0c11f96",
+   "name": "Score accounts (Company Hiring Signals)",
+   "type": "@apify/n8n-nodes-apify.apify",
+   "typeVersion": 1,
+   "position": [
+    380,
+    300
+   ],
+   "parameters": {
+    "resource": "Actors",
+    "operation": "Run actor and get dataset",
+    "actorId": "minvaro~company-hiring-signals",
+    "customBody": "={\n  \"companies\": {{ JSON.stringify(String($json.companies || '').split(',').map((s) => s.trim()).filter(Boolean)) }},\n  \"signalKeywords\": [\"engineer\", \"developer\"],\n  \"includeJobTitles\": false\n}",
+    "maxTotalChargeUsd": 1
+   }
+  },
+  {
+   "id": "2a4477a4-2905-5f18-872c-1f544529c493",
+   "name": "Keep accounts with N+ engineering roles",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    620,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Keep accounts with at least minEngineeringRoles open roles whose title contains 'engineer'.\nconst s = $('Workflow settings').first().json;\nconst MIN = Number(s.minEngineeringRoles) || 20;\nconst today = new Date().toISOString().slice(0, 10);\nconst out = [];\nfor (const { json: r } of $input.all()) {\n  if (r.status !== 'ok') continue;\n  const eng = (r.signalKeywordMatches || []).find((m) => m.keyword === 'engineer');\n  const n = eng ? eng.openJobs : 0;\n  if (n < MIN) continue;\n  out.push({ json: { run_date: today, company: r.company || r.input, ats: r.ats, openJobs: r.openJobs, engineerRoles: n,\n    newJobsLast30Days: r.newJobsLast30Days, hiringMomentumScore: r.hiringMomentumScore, careersBoardUrl: r.careersBoardUrl } });\n}\nreturn out;\n"
+   }
+  },
+  {
+   "id": "d2ecb473-ddd5-5c3f-8105-e65e422c940b",
+   "name": "Append accounts",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    860,
+    160
+   ],
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "mode": "url",
+     "value": "={{ $('Workflow settings').first().json.spreadsheetUrl }}"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $('Workflow settings').first().json.accountsTab }}"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": []
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "44c02351-9a2a-5b8e-8c84-894a8485ae5a",
+   "name": "Boards to read",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    860,
+    400
+   ],
+   "parameters": {
+    "jsCode": "// One item with the board URLs of the qualifying accounts, for one ATS Jobs Radar run.\nconst boards = $input.all().map((i) => i.json.careersBoardUrl).filter(Boolean);\nreturn boards.length ? [{ json: { companies: boards } }] : [];\n"
+   }
+  },
+  {
+   "id": "c10f9e45-9064-5ee2-a6c3-526e9fbb9afd",
+   "name": "Read open roles (ATS Jobs Radar)",
+   "type": "@apify/n8n-nodes-apify.apify",
+   "typeVersion": 1,
+   "position": [
+    1080,
+    400
+   ],
+   "parameters": {
+    "resource": "Actors",
+    "operation": "Run actor and get dataset",
+    "actorId": "minvaro~ats-jobs-radar",
+    "customBody": "={\n  \"companies\": {{ JSON.stringify($json.companies) }},\n  \"includeDescription\": false,\n  \"maxJobsPerCompany\": 2000,\n  \"maxResults\": 1300\n}",
+    "maxTotalChargeUsd": 2
+   }
+  },
+  {
+   "id": "556ff2fd-282a-5a82-9c1d-f34f1ead1d7c",
+   "name": "Roles open M+ days",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    400
+   ],
+   "parameters": {
+    "jsCode": "// Days open = today minus postedAt (board first-published date). Keep roles open at least minDaysOpen days.\nconst s = $('Workflow settings').first().json;\nconst MIN = Number(s.minDaysOpen) || 60;\nconst now = Date.now();\nconst today = new Date().toISOString().slice(0, 10);\nconst rows = [];\nfor (const { json: j } of $input.all()) {\n  if (!j.jobId || !j.postedAt) continue;\n  const days = Math.floor((now - Date.parse(j.postedAt)) / 86400000);\n  if (!(days >= MIN)) continue;\n  rows.push({ json: { run_date: today, company: j.company, title: j.title, location: j.location || '', first_published: String(j.postedAt).slice(0, 10), days_open: days, url: j.url || j.applyUrl } });\n}\nrows.sort((a, b) => b.json.days_open - a.json.days_open);\nreturn rows;\n"
+   }
+  },
+  {
+   "id": "afa3d1a6-b964-5026-879c-07dd530ddd8b",
+   "name": "Append roles",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1560,
+    260
+   ],
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "mode": "url",
+     "value": "={{ $('Workflow settings').first().json.spreadsheetUrl }}"
+    },
+    "sheetName": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $('Workflow settings').first().json.rolesTab }}"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": []
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "2f080940-948e-50cd-b7ca-3c0a34e07492",
+   "name": "Slack digest",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1560,
+    500
+   ],
+   "parameters": {
+    "jsCode": "// One Slack message: roles open longest, grouped by company.\nconst rows = $input.all().map((i) => i.json);\nif (!rows.length) return [];\nconst by = {};\nfor (const r of rows) (by[r.company] ||= []).push(r);\nconst lines = [`*Roles open ${$('Workflow settings').first().json.minDaysOpen}+ days at accounts with many engineering roles*`];\nfor (const [c, list] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) {\n  lines.push(`*${c}*: ${list.length}`);\n  for (const r of list.slice(0, 5)) lines.push(`- <${r.url}|${r.title}> (${r.days_open} days)`);\n}\nreturn [{ json: { message: lines.join('\\n') } }];\n"
+   }
+  },
+  {
+   "id": "70e3b6bb-d2b0-53c9-9e94-4ce352bbd3f9",
+   "name": "Send digest to Slack",
+   "type": "n8n-nodes-base.slack",
+   "typeVersion": 2.2,
+   "position": [
+    1800,
+    500
+   ],
+   "parameters": {
+    "select": "channel",
+    "resource": "message",
+    "operation": "post",
+    "channelId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "={{ $('Workflow settings').first().json.slackChannel }}"
+    },
+    "text": "={{ $json.message }}",
+    "otherOptions": {}
+   }
+  }
+ ],
+ "connections": {
+  "Every Monday 7am": {
+   "main": [
+    [
+     {
+      "node": "Workflow settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Workflow settings": {
+   "main": [
+    [
+     {
+      "node": "Score accounts (Company Hiring Signals)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Score accounts (Company Hiring Signals)": {
+   "main": [
+    [
+     {
+      "node": "Keep accounts with N+ engineering roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Keep accounts with N+ engineering roles": {
+   "main": [
+    [
+     {
+      "node": "Append accounts",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Boards to read",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Boards to read": {
+   "main": [
+    [
+     {
+      "node": "Read open roles (ATS Jobs Radar)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read open roles (ATS Jobs Radar)": {
+   "main": [
+    [
+     {
+      "node": "Roles open M+ days",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Roles open M+ days": {
+   "main": [
+    [
+     {
+      "node": "Append roles",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Slack digest",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Slack digest": {
+   "main": [
+    [
+     {
+      "node": "Send digest to Slack",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "meta": {
+  "templateCredsSetupCompleted": false
+ }
+}
