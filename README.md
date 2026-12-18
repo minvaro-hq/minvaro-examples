@@ -94,6 +94,10 @@ Example client configuration (`mcpServers` block):
 
 Clients that support OAuth can connect to `https://mcp.apify.com` and sign in with Apify instead of passing a header. Then ask your agent things like "Which of these 20 companies posted the most security roles this month?" and it calls the tool for you. See https://docs.apify.com/platform/integrations/mcp for client-specific setup.
 
+**One click in VS Code / GitHub Copilot:** [Install in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522minvaro%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fmcp.apify.com%252F%253Ftools%253Dminvaro%252Fats-jobs-radar%252Cminvaro%252Fcompany-hiring-signals%252Cminvaro%252Fbrand-name-domain-finder%252Cminvaro%252Fapp-store-review-insights%252Cminvaro%252Fgoogle-play-review-insights%252Cminvaro%252Fshopify-price-monitor%252Cminvaro%252Fwebsite-contact-enrichment%2522%257D) (OAuth with Apify, no token in the link). The same entry is in [`.mcp.json`](.mcp.json), which Copilot, Claude Code and other clients read from the repository root. Setup steps for agents (Cline and others): [`llms-install.md`](llms-install.md).
+
+**No Apify account?** An agent can buy a prepaid, spend-capped Apify token at [agi.apify.com](https://agi.apify.com/AGENTS.md) with x402, MPP, a card or Skyfire (minimum USD 1) and use it as the Bearer token.
+
 ## Agent skills (Claude Code, Codex)
 
 Ready-made Agent Skills (SKILL.md packages) for AI coding agents that support them, such as Claude Code, Claude apps and Codex, are in [skills/](skills/). Each skill tells the agent when to use a Minvaro tool, how to call it through the Apify API with your own `APIFY_TOKEN`, and which output fields matter, with a standard-library Python script in `scripts/run_actor.py`.
