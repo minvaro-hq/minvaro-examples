@@ -1,0 +1,36 @@
+{
+  "name": "minvaro",
+  "description": "Minvaro web data tools for Claude Code: public jobs, hiring signals, app reviews and domain checks through the hosted Apify MCP server.",
+  "owner": { "name": "Minvaro" },
+  "plugins": [
+    {
+      "name": "minvaro-web-data",
+      "displayName": "Minvaro Web Data",
+      "source": "./",
+      "version": "1.0.0",
+      "description": "Adds the 5 public Minvaro tools (ATS jobs, company hiring signals, brand name and domain finder, App Store and Google Play review insights) as MCP tools through mcp.apify.com, plus the ATS jobs radar skill. Uses your own Apify API token; runs are billed to your Apify account under the pay-per-event prices on each Store page.",
+      "author": { "name": "Minvaro" },
+      "homepage": "https://minvaro-hq.github.io/mcp/",
+      "repository": "https://github.com/minvaro-hq/minvaro-examples",
+      "license": "MIT",
+      "keywords": ["mcp", "apify", "jobs", "greenhouse", "lever", "ashby", "hiring-signals", "app-reviews", "domains"],
+      "skills": ["./skills/ats-jobs-radar"],
+      "userConfig": {
+        "apify_token": {
+          "type": "string",
+          "title": "Apify API token",
+          "description": "Your Apify API token (console.apify.com > Settings > API & Integrations). A scoped token with Run permission is enough. Stored in the Claude Code credential store.",
+          "sensitive": true,
+          "required": true
+        }
+      },
+      "mcpServers": {
+        "minvaro": {
+          "type": "http",
+          "url": "https://mcp.apify.com/?tools=minvaro/ats-jobs-radar,minvaro/company-hiring-signals,minvaro/brand-name-domain-finder,minvaro/app-store-review-insights,minvaro/google-play-review-insights",
+          "headers": { "Authorization": "Bearer ${user_config.apify_token}" }
+        }
+      }
+    }
+  ]
+}

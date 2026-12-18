@@ -1,13 +1,13 @@
 # Minvaro examples
 
-Ready-to-run examples for [Minvaro](https://minvaro-hq.github.io/) web data tools on [Apify](https://apify.com/minvaro): job postings, hiring signals, app reviews and domain availability. Every tool works from the Apify API, the official Python and Node.js clients, and the Apify MCP server for AI agents.
+Ready-to-run examples for [Minvaro](https://minvaro-hq.github.io/) web data tools on [Apify](https://apify.com/minvaro?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples): job postings, hiring signals, app reviews and domain availability. Every tool works from the Apify API, the official Python and Node.js clients, and the Apify MCP server for AI agents.
 
 | Tool | What it does | Apify Store |
 |---|---|---|
-| ATS Jobs Radar | Every open job from company career sites on Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters, with salary, remote and date filters and a new-jobs-only monitor mode. | [minvaro/ats-jobs-radar](https://apify.com/minvaro/ats-jobs-radar) |
-| Company Hiring Signals | Paste company websites and get hiring intent: open jobs, new jobs in 7 and 30 days, a momentum score, top functions, seniority, locations, remote share and salary range. | [minvaro/company-hiring-signals](https://apify.com/minvaro/company-hiring-signals) |
-| App Store Review Insights | Apple App Store reviews from many countries plus an insight report per app: rating by version and country, last 30 days, top complaint and praise terms. New-reviews-only monitor mode. | [minvaro/app-store-review-insights](https://apify.com/minvaro/app-store-review-insights) |
-| Brand Name & Domain Finder | Generate brandable names from keywords and check domain availability in bulk across .com, .io, .ai, .co and 1,000+ TLDs via official registry RDAP with DNS fallback. | [minvaro/brand-name-domain-finder](https://apify.com/minvaro/brand-name-domain-finder) |
+| ATS Jobs Radar | Every open job from company career sites on Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters, with salary, remote and date filters and a new-jobs-only monitor mode. | [minvaro/ats-jobs-radar](https://apify.com/minvaro/ats-jobs-radar?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
+| Company Hiring Signals | Paste company websites and get hiring intent: open jobs, new jobs in 7 and 30 days, a momentum score, top functions, seniority, locations, remote share and salary range. | [minvaro/company-hiring-signals](https://apify.com/minvaro/company-hiring-signals?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
+| App Store Review Insights | Apple App Store reviews from many countries plus an insight report per app: rating by version and country, last 30 days, top complaint and praise terms. New-reviews-only monitor mode. | [minvaro/app-store-review-insights](https://apify.com/minvaro/app-store-review-insights?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
+| Brand Name & Domain Finder | Generate brandable names from keywords and check domain availability in bulk across .com, .io, .ai, .co and 1,000+ TLDs via official registry RDAP with DNS fallback. | [minvaro/brand-name-domain-finder](https://apify.com/minvaro/brand-name-domain-finder?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
 
 **Pricing:** free during launch. You only need a free Apify account.
 
@@ -100,11 +100,34 @@ Ready-made Agent Skills (SKILL.md packages) for AI coding agents that support th
 
 | Skill | Tool |
 |---|---|
-| [website-contact-enrichment](skills/website-contact-enrichment/SKILL.md) | https://apify.com/minvaro/website-contact-enrichment |
-| [shopify-price-monitor](skills/shopify-price-monitor/SKILL.md) | https://apify.com/minvaro/shopify-price-monitor |
+| [website-contact-enrichment](skills/website-contact-enrichment/SKILL.md) | https://apify.com/minvaro/website-contact-enrichment (Store page not public yet) |
+| [shopify-price-monitor](skills/shopify-price-monitor/SKILL.md) | https://apify.com/minvaro/shopify-price-monitor (Store page not public yet) |
 | [ats-jobs-radar](skills/ats-jobs-radar/SKILL.md) | https://apify.com/minvaro/ats-jobs-radar |
 
 Install for Claude Code: copy a skill folder into `~/.claude/skills/` (personal) or `.claude/skills/` (project).
+
+## Claude Code plugin
+
+This repository is also a Claude Code plugin marketplace ([`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)). The plugin `minvaro-web-data` adds the 5 public Minvaro tools as MCP tools through the hosted Apify MCP server, plus the ATS jobs radar skill. Claude Code asks for your Apify API token once and keeps it in its credential store.
+
+```
+/plugin marketplace add minvaro-hq/minvaro-examples
+/plugin install minvaro-web-data@minvaro
+```
+
+Or in one step on Claude Code 2.1.275 or later: `/plugin install minvaro-web-data --marketplace minvaro-hq/minvaro-examples`
+
+## Run a ready example
+
+Each tool has public example tasks with a saved input you can run in one click in your own Apify account:
+
+| Tool | Example task |
+|---|---|
+| ATS Jobs Radar | [Greenhouse jobs at fintech companies](https://apify.com/minvaro/ats-jobs-radar/examples/greenhouse-jobs-fintech?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
+| Company Hiring Signals | [Hiring signals for a SaaS ABM list](https://apify.com/minvaro/company-hiring-signals/examples/hiring-signals-saas-abm-list?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
+| Brand Name & Domain Finder | [Bulk domain availability check](https://apify.com/minvaro/brand-name-domain-finder/examples/bulk-domain-availability-check?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
+| App Store Review Insights | [Headspace vs Calm reviews](https://apify.com/minvaro/app-store-review-insights/examples/headspace-vs-calm-reviews?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
+| Google Play Review Insights | [Duolingo Google Play reviews](https://apify.com/minvaro/google-play-review-insights/examples/duolingo-google-play-reviews?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
 
 ## OpenAPI specs
 
@@ -124,7 +147,7 @@ Setup notes for each platform are in [n8n/](n8n/README.md), [activepieces/](acti
 
 ## Tools in detail
 
-### [ATS Jobs Radar](https://apify.com/minvaro/ats-jobs-radar)
+### [ATS Jobs Radar](https://apify.com/minvaro/ats-jobs-radar?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples)
 
 Every open job from company career sites on Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters, with salary, remote and date filters and a new-jobs-only monitor mode.
 
@@ -173,7 +196,7 @@ Sample output item:
 
 Code: [`ats-jobs-radar/`](ats-jobs-radar/)
 
-### [Company Hiring Signals](https://apify.com/minvaro/company-hiring-signals)
+### [Company Hiring Signals](https://apify.com/minvaro/company-hiring-signals?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples)
 
 Paste company websites and get hiring intent: open jobs, new jobs in 7 and 30 days, a momentum score, top functions, seniority, locations, remote share and salary range.
 
@@ -219,7 +242,7 @@ Sample output item:
 
 Code: [`company-hiring-signals/`](company-hiring-signals/)
 
-### [App Store Review Insights](https://apify.com/minvaro/app-store-review-insights)
+### [App Store Review Insights](https://apify.com/minvaro/app-store-review-insights?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples)
 
 Apple App Store reviews from many countries plus an insight report per app: rating by version and country, last 30 days, top complaint and praise terms. New-reviews-only monitor mode.
 
@@ -264,7 +287,7 @@ Sample output item:
 
 Code: [`app-store-review-insights/`](app-store-review-insights/)
 
-### [Brand Name & Domain Finder](https://apify.com/minvaro/brand-name-domain-finder)
+### [Brand Name & Domain Finder](https://apify.com/minvaro/brand-name-domain-finder?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples)
 
 Generate brandable names from keywords and check domain availability in bulk across .com, .io, .ai, .co and 1,000+ TLDs via official registry RDAP with DNS fallback.
 
