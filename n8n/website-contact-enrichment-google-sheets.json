@@ -11,7 +11,7 @@
         -200
       ],
       "parameters": {
-        "content": "## Enrich a Google Sheet of company domains with emails, socials and tech stack\n\n### Who it's for\nSales, agency and RevOps teams who keep a list of target companies in Google Sheets and want contact data filled in without copy and paste.\n\n### How it works\n1. A Schedule Trigger runs once a day and reads your values from **Workflow settings**.\n2. It reads your sheet and picks up to `batchSize` rows that have a `domain` but no `enriched_at` yet.\n3. The Apify node runs the [Website Contact & Tech Stack Enrichment](https://apify.com/minvaro/website-contact-enrichment) Actor. It visits each homepage and up to 4 contact, about, team or imprint pages, respects robots.txt and returns public emails (with the page they came from), phones, social profiles and detected technologies.\n4. Results are written back to the same row, matched on `domain`. Rows that fail get `status = error` so they are not retried every day.\n\n### Setup\n- Connect **Apify** (API token from Apify Console > Settings > Integrations) and **Google Sheets** credentials.\n- Your sheet needs a header row with at least `domain` and `enriched_at`. Other columns (`status`, `company_name`, `primary_email`, `all_emails`, `phones`, `linkedin`, `twitter`, `facebook`, `instagram`, `tech_stack`, `contact_page`, `error`) are filled in for you if they exist.\n- Paste the sheet URL and tab name in **Workflow settings**.\n\n### Customization\nRaise `batchSize` to process more rows per run, or set `maxPagesPerDomain` to 1 for homepage only. The Apify node caps each run at 1 USD (`maxTotalChargeUsd`); change it there.\n\n### Limitations\nOnly data published on the company website is returned. Sites that block bots or need JavaScript to render contact details can come back empty.",
+        "content": "## Enrich a Google Sheet of company domains with emails, socials and tech stack\n\n### Who it's for\nSales, agency and RevOps teams who keep a list of target companies in Google Sheets and want contact data filled in without copy and paste.\n\n### How it works\n1. A Schedule Trigger runs once a day and reads your values from **Workflow settings**.\n2. It reads your sheet and picks up to `batchSize` rows that have a `domain` but no `enriched_at` yet.\n3. The Apify node runs the [Website Contact & Tech Stack Enrichment](https://apify.com/minvaro/website-contact-enrichment) Actor. It visits each homepage and up to 4 contact, about, team or imprint pages, respects robots.txt and returns public emails (with the page they came from), phones, social profiles and detected technologies.\n4. Results are written back to the same row, matched on `domain`. Only domains with a contact come back (the ones you pay for); the rest get `status = no_result` and an `enriched_at` date, so they are not retried daily. The run's `RUN_SUMMARY` record says why.\n\n### Setup\n- Connect **Apify** (API token from Apify Console > Settings > Integrations) and **Google Sheets** credentials.\n- Your sheet needs a header row with at least `domain` and `enriched_at`. Other columns (`status`, `company_name`, `primary_email`, `all_emails`, `phones`, `linkedin`, `twitter`, `facebook`, `instagram`, `tech_stack`, `contact_page`, `error`) are filled in for you if they exist.\n- Paste the sheet URL and tab name in **Workflow settings**.\n\n### Customization\nRaise `batchSize` to process more rows per run, or set `maxPagesPerDomain` to 1 for homepage only. The Apify node caps each run at 1 USD (`maxTotalChargeUsd`); change it there.\n\n### Limitations\nOnly data published on the company website is returned. Sites that block bots or need JavaScript to render contact details can come back empty.",
         "height": 1100,
         "width": 560
       }
@@ -42,7 +42,7 @@
         120
       ],
       "parameters": {
-        "content": "## 2. Enrich with Apify\nOne Actor run for the whole batch. Each domain returns one item with `status` ok or error.",
+        "content": "## 2. Enrich with Apify\nOne Actor run for the whole batch. Returns one item per domain where a contact was found; domains with no result return no item and are handled in step 3.",
         "height": 420,
         "width": 420,
         "color": 7
@@ -58,7 +58,7 @@
         120
       ],
       "parameters": {
-        "content": "## 3. Write results back\nFlattens lists into text and updates the matching row by `domain`, keeping the value exactly as it appears in your sheet.",
+        "content": "## 3. Write results back\nFlattens lists into text and updates the matching row by `domain`, keeping the value exactly as it appears in your sheet. Every picked domain gets a row update: `ok` with data, or `no_result`.",
         "height": 420,
         "width": 640,
         "color": 7
@@ -226,7 +226,8 @@
         "actorId": "minvaro~website-contact-enrichment",
         "customBody": "={\n  \"domains\": {{ JSON.stringify($json.domains) }},\n  \"maxPagesPerDomain\": {{ Number($('Workflow settings').first().json.maxPagesPerDomain) || 5 }},\n  \"detectTechStack\": true,\n  \"includeGenericEmails\": true,\n  \"respectRobotsTxt\": true\n}",
         "maxTotalChargeUsd": 1
-      }
+      },
+      "alwaysOutputData": true
     },
     {
       "id": "13495ae2-b132-5c97-ab67-de741e40ce4c",
@@ -238,7 +239,7 @@
         300
       ],
       "parameters": {
-        "jsCode": "// One sheet row per enriched domain, matched back to the value used in the sheet.\nconst originals = $('Pick domains to enrich').first().json.originals || {};\nconst norm = (v) => String(v || '').trim().toLowerCase()\n  .replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split(/[\\/?#]/)[0];\nconst list = (v) => (Array.isArray(v) ? v.filter(Boolean).join(', ') : (v || ''));\nconst now = new Date().toISOString();\n\nreturn $input.all().map(({ json: r }) => {\n  const host = norm(r.domain || r.inputUrl);\n  return {\n    json: {\n      domain: originals[host] ?? r.domain,\n      status: r.status || 'error',\n      company_name: r.companyName || '',\n      primary_email: r.primaryEmail || '',\n      all_emails: list(r.emails),\n      phones: list(r.phones),\n      linkedin: r.linkedin || '',\n      twitter: r.twitter || '',\n      facebook: r.facebook || '',\n      instagram: r.instagram || '',\n      tech_stack: list(r.techStack),\n      contact_page: r.contactPage || '',\n      error: r.error || '',\n      enriched_at: now,\n    },\n  };\n});\n"
+        "jsCode": "// One sheet row per picked domain. Since 2026-12-18 the Actor returns items only for domains with a contact\n// (the billable ones); a picked domain without an item gets status no_result so it is not picked again tomorrow.\n// The reason for each no_result (no public contact, unreachable, blocked) is in the run's RUN_SUMMARY record.\nconst originals = $('Pick domains to enrich').first().json.originals || {};\nconst norm = (v) => String(v || '').trim().toLowerCase()\n  .replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split(/[\\/?#]/)[0];\nconst list = (v) => (Array.isArray(v) ? v.filter(Boolean).join(', ') : (v || ''));\nconst now = new Date().toISOString();\n\nconst found = {};\nfor (const { json: r } of $input.all()) {\n  const host = norm(r.domain || r.inputUrl);\n  if (host) found[host] = r;\n}\nreturn Object.entries(originals).map(([host, original]) => {\n  const r = found[host];\n  if (!r) return { json: { domain: original, status: 'no_result', error: 'no public contact found or site unreachable (see RUN_SUMMARY in the Apify run)', enriched_at: now } };\n  return {\n    json: {\n      domain: original,\n      status: r.status || 'ok',\n      company_name: r.companyName || '',\n      primary_email: r.primaryEmail || '',\n      all_emails: list(r.emails),\n      phones: list(r.phones),\n      linkedin: r.linkedin || '',\n      twitter: r.twitter || '',\n      facebook: r.facebook || '',\n      instagram: r.instagram || '',\n      tech_stack: list(r.techStack),\n      contact_page: r.contactPage || '',\n      error: r.error || '',\n      enriched_at: now,\n    },\n  };\n});\n"
       }
     },
     {

@@ -5,7 +5,7 @@ description: Enrich a list of company websites or domains with public emails (ea
 
 # Website contact and tech stack enrichment
 
-Runs `minvaro/website-contact-enrichment` on Apify and returns one record per domain.
+Runs `minvaro/website-contact-enrichment` on Apify and returns one record per domain where a contact was found (the billable ones). Every other domain is listed with its reason in the run's `RUN_SUMMARY` record.
 Store page: https://apify.com/minvaro/website-contact-enrichment
 
 ## Requirements
@@ -23,7 +23,7 @@ python3 scripts/run_actor.py '{"domains": ["apify.com", "basecamp.com"], "maxPag
 ```
 
 3. Each output line is one JSON record. Useful fields: `domain`, `companyName`, `primaryEmail`, `emails`, `emailSources` (page per email), `phones`, `linkedin`, `socialProfiles`, `techStack`, `techByCategory`, `contactPage`, `hasContactData`, `status`, `sourceUrl`.
-4. Report the emails together with their source pages so the user can verify them. Records with `status` other than `ok` explain the failure in `error`.
+4. Report the emails together with their source pages so the user can verify them. Domains with no record had no public contact or failed: read `GET https://api.apify.com/v2/key-value-stores/{defaultKeyValueStoreId}/records/RUN_SUMMARY` (status `found`, `no_contact`, `error`, `not_processed`, plus `reason`) and tell the user which ones and why.
 
 ## Input options
 
@@ -31,7 +31,8 @@ python3 scripts/run_actor.py '{"domains": ["apify.com", "basecamp.com"], "maxPag
 - `maxPagesPerDomain` (default 5): homepage plus contact, about, team, imprint pages.
 - `includeGenericEmails` (default true): keep info@, sales@, support@.
 - `onlySameDomainEmails` (default false): drop emails from other domains.
-- `detectTechStack` (default true), `respectRobotsTxt` (default true), `maxItems` (cost cap, 0 = no limit).
+- `detectTechStack` (default true), `respectRobotsTxt` (default true), `maxItems` (domains per run, cost cap, 0 = no limit).
+- `includeNoResultRows` (default false): also write a free row per domain without a result to the separate dataset `minvaro-contact-no-results` (never charged, never in the default dataset).
 
 ## Notes
 

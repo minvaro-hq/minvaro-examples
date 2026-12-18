@@ -313,7 +313,7 @@
         "properties": {
           "domains": {
             "type": "array",
-            "description": "Company domains or URLs, one per line (stripe.com, https://www.shopify.com). Returns one enriched record per domain. Empty input runs two demo domains.",
+            "description": "Company domains or URLs, one per line (stripe.com, https://www.shopify.com). The dataset gets one enriched record per domain where a contact was found; every domain, with or without a result, is listed in the RUN_SUMMARY record. Empty input runs two demo domains.",
             "title": "Websites or domains",
             "items": {
               "type": "string"
@@ -358,6 +358,12 @@
             "default": true,
             "title": "Respect robots.txt"
           },
+          "includeNoResultRows": {
+            "type": "boolean",
+            "description": "Off by default: the default dataset only holds domains where a contact was found, and RUN_SUMMARY lists every domain with its status (found, no_contact, error, not_processed) and reason. Turn on to also write one row per domain without contact or with a technical error to a separate named dataset, minvaro-contact-no-results, in your Apify account. Those rows are never charged and never appear in the default dataset; each row has runId, outcome and reason.",
+            "default": false,
+            "title": "Also save domains without a result"
+          },
           "maxConcurrency": {
             "type": "integer",
             "description": "How many domains are processed at the same time.",
@@ -368,7 +374,7 @@
           },
           "maxItems": {
             "type": "integer",
-            "description": "Stop after this many domains in this run, to cap cost. 0 = no total limit (the per-input limits above still apply).",
+            "description": "Total domains processed in the whole run, shared by all inputs, not a limit per input; when it is reached the run stops and the remaining domains are listed as not_processed in RUN_SUMMARY. Use it to cap cost. 0 = no total limit.",
             "default": 0,
             "minimum": 0,
             "maximum": 100000,
@@ -392,14 +398,14 @@
               "string",
               "null"
             ],
-            "description": "ok, or an error code for this input (unreachable, http-403, not-found...). Your output always matches your input list."
+            "description": "Always ok in this dataset: only domains where a contact was found are written here. Domains without contact or with errors are listed in the RUN_SUMMARY record (and, with includeNoResultRows, in the minvaro-contact-no-results dataset)."
           },
           "error": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Error message when status is not ok."
+            "description": "Not used in this dataset since 2026-12-18 (errors are reported in RUN_SUMMARY); kept for compatibility."
           },
           "input": {
             "type": [
@@ -427,7 +433,7 @@
               "string",
               "null"
             ],
-            "description": "Normalized domain (one row per domain)."
+            "description": "Normalized domain (one row per domain with a contact)."
           },
           "inputUrl": {
             "type": [
@@ -602,7 +608,7 @@
               "boolean",
               "null"
             ],
-            "description": "True when at least one email, phone or social profile was found."
+            "description": "Always true in this dataset: at least one email, phone or social profile was found (the row is charged once)."
           },
           "sourceUrl": {
             "type": [

@@ -4,7 +4,7 @@ Three workflows built on the official, verified [Apify node](https://www.npmjs.c
 
 | File | What it does | Apps |
 |---|---|---|
-| `website-contact-enrichment-google-sheets.json` | Daily: reads rows with a `domain` and an empty `enriched_at`, runs [Website Contact & Tech Stack Enrichment](https://apify.com/minvaro/website-contact-enrichment), writes emails, phones, socials and tech stack back to the same row. | Apify, Google Sheets |
+| `website-contact-enrichment-google-sheets.json` | Daily: reads rows with a `domain` and an empty `enriched_at`, runs [Website Contact & Tech Stack Enrichment](https://apify.com/minvaro/website-contact-enrichment), writes emails, phones, socials and tech stack back to the same row. | Apify, Google Sheets Since 2026-12-18 the Actor returns rows only for domains where a contact was found (the billable ones); other domains get `status` `no_result`, and the run's `RUN_SUMMARY` record says why (no public contact, unreachable, blocked). |
 | `shopify-price-monitor-slack-alerts.json` | Daily: runs [Shopify Product & Price Monitor](https://apify.com/minvaro/shopify-price-monitor) in monitor mode, keeps only changes (new, price drop or increase, out of stock, back in stock, removed), logs them to Google Sheets and posts one Slack digest. | Apify, Google Sheets, Slack |
 | `ats-jobs-radar-slack-digest.json` | Daily: runs [ATS Jobs Radar](https://apify.com/minvaro/ats-jobs-radar) with `onlyNewJobs`, logs new postings to Google Sheets and posts one Slack message grouped by company. | Apify, Google Sheets, Slack |
 
