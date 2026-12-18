@@ -1,0 +1,21 @@
+{
+  "name": "minvaro-web-data",
+  "version": "1.0.0",
+  "description": "Minvaro web data tools for Gemini CLI: public ATS jobs (Greenhouse, Lever, Ashby and more), company hiring signals, brand name and domain checks, App Store and Google Play review insights, through the hosted Apify MCP server. Uses your own Apify token; runs are billed to your Apify account at the pay-per-event prices on each Store page.",
+  "settings": [
+    {
+      "name": "Apify API token",
+      "description": "Your Apify API token (console.apify.com > Settings > API & Integrations). A scoped token with Run permission on these Actors is enough.",
+      "envVar": "APIFY_TOKEN",
+      "sensitive": true
+    }
+  ],
+  "mcpServers": {
+    "minvaro": {
+      "httpUrl": "https://mcp.apify.com/?tools=minvaro/ats-jobs-radar,minvaro/company-hiring-signals,minvaro/brand-name-domain-finder,minvaro/app-store-review-insights,minvaro/google-play-review-insights",
+      "headers": { "Authorization": "Bearer ${APIFY_TOKEN}" },
+      "description": "Minvaro public Actors on Apify, pinned as MCP tools."
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}
