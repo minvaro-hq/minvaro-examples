@@ -74,8 +74,8 @@
         600
       ],
       "parameters": {
-        "content": "## 4. If a run fails\nOptional: pick this workflow as its own error workflow in the workflow settings to get the error in Slack.",
-        "height": 300,
+        "content": "## 4. If a run fails\nOptional: pick this workflow as its own error workflow in the workflow settings to get the error in Slack.\n\n**Error channel:** the error path runs on its own and cannot read **Workflow settings**. If you changed `slackChannel` there, open **Post the error to Slack** and set the same channel (default `#hiring-signals`), or errors land in a channel you do not watch.",
+        "height": 380,
         "width": 560,
         "color": 7
       }
@@ -363,7 +363,9 @@
         },
         "text": "=ATS jobs radar workflow failed: {{ $json.execution.error.message }}. Execution: {{ $json.execution.url }}",
         "otherOptions": {}
-      }
+      },
+      "notes": "Set this to the same channel as slackChannel in Workflow settings (default #hiring-signals).",
+      "notesInFlow": true
     }
   ],
   "connections": {

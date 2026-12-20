@@ -9,7 +9,11 @@ Ready-to-run examples for [Minvaro](https://minvaro-hq.github.io/) web data tool
 | App Store Review Insights | Apple App Store reviews from many countries plus an insight report per app: rating by version and country, last 30 days, top complaint and praise terms. New-reviews-only monitor mode. | [minvaro/app-store-review-insights](https://apify.com/minvaro/app-store-review-insights?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
 | Brand Name & Domain Finder | Generate brandable names from keywords and check domain availability in bulk across .com, .io, .ai, .co and 1,000+ TLDs via official registry RDAP with DNS fallback. | [minvaro/brand-name-domain-finder](https://apify.com/minvaro/brand-name-domain-finder?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples) |
 
-**Pricing:** free during launch. You only need a free Apify account.
+**Pricing:** pay per result, billed by Apify to your own account: USD 0.0015 per job (ATS Jobs Radar), USD 0.01 per company whose job board was read (Company Hiring Signals; no board, ambiguous match or unreachable board is free), USD 0.002 per domain checked, USD 0.0001 per review plus USD 0.02 per insight report (App Store and Google Play Review Insights). Set `maxTotalChargeUsd` on a run to cap spend. Apify's free plan includes USD 5 of usage a month. Current prices are on each Store page.
+
+**Listed on:** [Official MCP Registry](https://registry.modelcontextprotocol.io/) · [mcpservers.org](https://mcpservers.org/servers/minvaro-hq/minvaro-examples) · [AllMCPs](https://allmcps.com/mcp/minvaro-web-data-tools)
+
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/minvaro-hq/minvaro-examples)
 
 ## Get an Apify token
 

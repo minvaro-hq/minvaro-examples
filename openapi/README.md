@@ -1,6 +1,6 @@
 # OpenAPI specs and copy-paste examples
 
-OpenAPI 3.1 specs for calling Minvaro tools through the Apify API endpoint `run-sync-get-dataset-items` (one POST runs the Actor and returns the rows). Auth: your own Apify API token as `Authorization: Bearer $APIFY_TOKEN`. Runs are billed to your Apify account under the pricing on each Store page; today the tools are free during launch apart from Apify platform usage.
+OpenAPI 3.1 specs for calling Minvaro tools through the Apify API endpoint `run-sync-get-dataset-items` (one POST runs the Actor and returns the rows). Auth: your own Apify API token as `Authorization: Bearer $APIFY_TOKEN`. Runs are billed to your Apify account under the pricing on each Store page; each tool charges per delivered result (see the pricing line in the main README) and `maxTotalChargeUsd` caps a run's spend.
 
 Apify also serves an auto-generated OpenAPI 3.0 file per Actor at `https://api.apify.com/v2/acts/minvaro~<tool>/builds/default/openapi.json` (input schema only). These files add Bearer auth, run options (timeout, maxTotalChargeUsd, format) and the output row schema.
 
