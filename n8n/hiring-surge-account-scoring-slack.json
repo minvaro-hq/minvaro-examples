@@ -1,0 +1,540 @@
+{
+  "name": "Flag target accounts with a hiring surge from Apify and alert sales in Slack",
+  "nodes": [
+    {
+      "id": "7757b549-8c54-520e-9acc-cc7fd393c323",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -820,
+        -260
+      ],
+      "parameters": {
+        "content": "## Flag target accounts with a hiring surge and alert sales in Slack\n\n### How it works\nFor SDRs, AEs, RevOps and agencies who sell to companies that are growing. Every Monday the **Company Hiring Signals** Actor on Apify reads each account's public job board (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Rippling) and returns new roles in the last 7 and 30 days, team split and seniority.\n\nA Code node scores every account from 0 to 100: fresh hiring volume (30), surge against the company's own weekly baseline (30), share of roles in the teams you sell to plus keyword matches (25) and senior or leadership share (15). Accounts at or above your hot score get one Slack digest with a short reason and the newest role. An account is alerted again only after the cooldown, or when its score climbs 10 points. Every account, including ones with no job board found, is logged to Google Sheets.\n\n### Setup\n1. Add credentials: **Apify API** (your own token), **Google Sheets OAuth2**, **Slack**.\n2. Open **Workflow settings** and set your companies, target teams, keywords, scores, sheet URL, Slack channel and max cost per run.\n3. Create the **Scores** tab (see the red note), run **Test workflow**, check Slack and the sheet, then activate.\n\n### Limits\nBaselines are kept in workflow static data, which n8n saves only for active runs, not manual tests. Until two weekly runs exist, the baseline is the company's previous three weeks. Cost: USD 0.01 per company whose board is read; companies with no board found are free.\n\n### Customization\nChange the weights in **Score accounts and decide alerts**, or swap the Sheets node for HubSpot or your CRM.",
+        "height": 1060,
+        "width": 560
+      }
+    },
+    {
+      "id": "94c4fdd5-12ed-5d7b-b243-14e97b3eb26e",
+      "name": "Section accounts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -40
+      ],
+      "parameters": {
+        "content": "## 1. Your account list\nEdit only **Workflow settings**. Companies can be websites, careers page URLs or names, separated by commas or new lines.",
+        "height": 420,
+        "width": 700,
+        "color": 7
+      }
+    },
+    {
+      "id": "de6af0f5-469f-5291-b19a-1e3d4f1686e3",
+      "name": "Section signals",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        -40
+      ],
+      "parameters": {
+        "content": "## 2. Read hiring signals\nOne Apify run for the whole list, capped by `maxRunCostUsd`. If the run fails, the error goes to Slack below.",
+        "height": 420,
+        "width": 340,
+        "color": 7
+      }
+    },
+    {
+      "id": "6c8c3095-df79-57c3-bfa5-6a1400fccd7f",
+      "name": "Section score",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        920,
+        -40
+      ],
+      "parameters": {
+        "content": "## 3. Score and decide\nScores each account against its own weekly baseline and marks new hot accounts for an alert. Tune the weights in the code.",
+        "height": 420,
+        "width": 340,
+        "color": 7
+      }
+    },
+    {
+      "id": "25e0eb15-472e-5fb9-a4fe-fb95db7c5db7",
+      "name": "Section alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        -40
+      ],
+      "parameters": {
+        "content": "## 4. Alert and log\nNew hot accounts go to Slack in one message. Every account, scored or not, is upserted into the Scores tab by `company_key`.",
+        "height": 420,
+        "width": 700,
+        "color": 7
+      }
+    },
+    {
+      "id": "7348f1a9-3ded-5314-a4b7-583eb7bb15d8",
+      "name": "Sheet header warning",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        400
+      ],
+      "parameters": {
+        "content": "### Create the Scores tab first\nPaste this header row in row 1:\n`checked_at, company_key, company, input, status, tier, score, alert, reason, open_jobs, new_7d, new_30d, weekly_baseline, baseline_source, surge_ratio, target_team_share, senior_share, keyword_roles, newest_title, newest_url, careers_board_url`",
+        "height": 300,
+        "width": 340,
+        "color": 3
+      }
+    },
+    {
+      "id": "23ceeb90-a247-598b-9953-13e65e5bd92d",
+      "name": "Section failures",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        420
+      ],
+      "parameters": {
+        "content": "## Failures\nIf the Apify run fails (bad token, cost cap, Actor error), a message with the reason is posted to your Slack channel and nothing is scored.",
+        "height": 300,
+        "width": 700,
+        "color": 7
+      }
+    },
+    {
+      "id": "a8533137-1366-5b49-8ef2-1ab32181f7a2",
+      "name": "Every Monday at 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -160,
+        140
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2ce459aa-14f4-5267-9f2b-fec81374c97b",
+      "name": "Workflow settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        40,
+        140
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4419a00b-1518-5031-87cb-2f7537801828",
+              "name": "companies",
+              "type": "string",
+              "value": "stripe.com, linear.app, figma.com, notion.so, ramp.com"
+            },
+            {
+              "id": "0956b1fd-7023-5bbf-a534-13517a7ba243",
+              "name": "targetTeams",
+              "type": "string",
+              "value": "Engineering, Sales"
+            },
+            {
+              "id": "8d693f48-159e-507e-97dc-4f0a4acc8060",
+              "name": "seniorLevels",
+              "type": "string",
+              "value": "senior, lead/staff/principal, manager, director/vp/head"
+            },
+            {
+              "id": "b34e1756-d11a-51e3-b198-32335009f40b",
+              "name": "signalKeywords",
+              "type": "string",
+              "value": "security, revops"
+            },
+            {
+              "id": "14600f10-a3ec-5e8b-a65d-8c2cfa028757",
+              "name": "hotScore",
+              "type": "number",
+              "value": 70
+            },
+            {
+              "id": "cd7be18d-7aa4-589c-ac3f-065209ea15f5",
+              "name": "warmScore",
+              "type": "number",
+              "value": 45
+            },
+            {
+              "id": "c9e4f58c-797f-50f3-b010-2ce594fda42b",
+              "name": "alertCooldownDays",
+              "type": "number",
+              "value": 7
+            },
+            {
+              "id": "3baef5a2-220b-5080-9779-0691eb888e1c",
+              "name": "spreadsheetUrl",
+              "type": "string",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit"
+            },
+            {
+              "id": "06bc43c2-0258-534b-b85b-980814dc239a",
+              "name": "scoresTab",
+              "type": "string",
+              "value": "Scores"
+            },
+            {
+              "id": "ef920b93-d6c8-5e48-8dfb-37989bf4c318",
+              "name": "slackChannel",
+              "type": "string",
+              "value": "#sales-signals"
+            },
+            {
+              "id": "bf643923-504d-5071-a6db-04d3b388b131",
+              "name": "maxRunCostUsd",
+              "type": "number",
+              "value": 2
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "68e51692-1740-5f84-aa08-f7886f9e7120",
+      "name": "Build company list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        140
+      ],
+      "parameters": {
+        "jsCode": "// Turn the comma or newline separated list in Workflow settings into the Actor input.\nconst s = $('Workflow settings').first().json;\nconst split = (v) => String(v || '').split(/[\\n,]+/).map((x) => x.trim()).filter(Boolean);\nconst companies = [...new Set(split(s.companies))];\nreturn [{\n  json: {\n    companies,\n    companyCount: companies.length,\n    signalKeywords: split(s.signalKeywords),\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "ff7b33c1-b1dc-5063-a485-cd13c89b0e01",
+      "name": "Any companies?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        420,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f5586e3b-1e22-59a8-a076-c9e2f94b8c95",
+              "leftValue": "={{ $json.companyCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a04aff7d-cfe4-52f1-aabe-4c2cd7726482",
+      "name": "Get hiring signals",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        640,
+        140
+      ],
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "minvaro~company-hiring-signals"
+        },
+        "actorInputMode": "json",
+        "customBody": "={\n  \"companies\": {{ JSON.stringify($json.companies) }},\n  \"signalKeywords\": {{ JSON.stringify($json.signalKeywords) }},\n  \"includeJobTitles\": false\n}",
+        "maxTotalChargeUsd": "={{ $('Workflow settings').first().json.maxRunCostUsd }}"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b8f3fd7e-b0ec-5c3e-85c9-6d67f1dfba37",
+      "name": "Score accounts and decide alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        140
+      ],
+      "parameters": {
+        "jsCode": "// Score every company from its hiring signals and decide who gets a Slack alert.\n// Baseline: the company's own weekly pace from earlier production runs (kept in workflow static data).\n// Before 2 earlier runs exist, the baseline is the rest of its last 30 days: (new30 - new7) / 3.3 weeks.\nconst s = $('Workflow settings').first().json;\nconst list = (v) => String(v || '').split(/[\\n,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);\nconst teams = list(s.targetTeams);\nconst seniorLevels = list(s.seniorLevels);\nconst hot = Number(s.hotScore) || 70;\nconst warm = Number(s.warmScore) || 45;\nconst cooldownDays = Number(s.alertCooldownDays) || 7;\nconst DAY = 86400000;\nconst now = Date.now();\nconst store = $getWorkflowStaticData('global');\nstore.companies = store.companies || {};\n\nconst clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));\nconst pct = (x) => `${Math.round(x * 100)}%`;\nconst sumWhere = (arr, names) => (arr || [])\n  .filter((e) => names.includes(String(e.name || '').toLowerCase()))\n  .reduce((t, e) => t + (Number(e.count) || 0), 0);\n\nconst out = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  const key = String(r.careersBoardUrl || r.input || r.company || '').toLowerCase();\n  if (!key) continue;\n  const base = {\n    checked_at: new Date(now).toISOString(),\n    company_key: key,\n    company: r.company || r.input,\n    input: r.input,\n    status: r.status || 'unknown',\n    careers_board_url: r.careersBoardUrl || '',\n  };\n  if (r.status !== 'ok') {\n    out.push({ json: { ...base, tier: 'unscored', score: '', alert: false,\n      reason: `Not scored: ${r.status}${r.error ? ` (${r.error})` : ''}` } });\n    continue;\n  }\n\n  const open = Number(r.openJobs) || 0;\n  const n7 = Number(r.newJobsLast7Days) || 0;\n  const n30 = Number(r.newJobsLast30Days) || 0;\n  const mem = store.companies[key] || { weeks: [] };\n  const past = mem.weeks.filter((w) => now - w.at > 6 * DAY).slice(-8);\n  const baseline = past.length >= 2\n    ? past.reduce((t, w) => t + w.n7, 0) / past.length\n    : Math.max(0, n30 - n7) / 3.3;\n  const baselineSource = past.length >= 2 ? `${past.length} earlier runs` : 'rest of last 30 days';\n  const surge = n7 / Math.max(0.5, baseline);\n\n  const teamRoles = sumWhere(r.topFunctions, teams);\n  const teamShare = open ? teamRoles / open : 0;\n  const seniorShare = open ? sumWhere(r.seniorityMix, seniorLevels) / open : 0;\n  const keywordRoles = (r.signalKeywordMatches || []).reduce((t, k) => t + (Number(k.openJobs) || 0), 0);\n\n  // 100 points: fresh volume 30, surge 30, team fit 25, seniority 15.\n  const volumePts = 30 * clamp(Math.log2(1 + n30) / Math.log2(41), 0, 1);\n  const surgePts = n7 >= 2 ? 30 * clamp((surge - 1) / 2, 0, 1) : 0;\n  const teamPts = Math.min(20, teamShare * 40) + Math.min(5, keywordRoles);\n  const seniorPts = 15 * clamp(seniorShare / 0.6, 0, 1);\n  const score = Math.round(volumePts + surgePts + teamPts + seniorPts);\n  const tier = score >= hot ? 'hot' : score >= warm ? 'warm' : 'cold';\n\n  const reasons = [];\n  if (n7 >= 2 && surge >= 1.5) reasons.push(`${n7} new roles in 7 days, ${surge.toFixed(1)}x its usual weekly pace`);\n  else if (n30) reasons.push(`${n30} new role${n30 === 1 ? '' : 's'} in 30 days (${n7} this week)`);\n  if (teamRoles) reasons.push(`${pct(teamShare)} of ${open} openings in ${s.targetTeams}`);\n  if (seniorShare >= 0.3) reasons.push(`${pct(seniorShare)} senior or leadership`);\n  if (keywordRoles) reasons.push(`${keywordRoles} roles match your keywords`);\n  if (!reasons.length) reasons.push(`${open} open roles, little new hiring`);\n\n  const last = mem.lastAlert;\n  const alert = tier === 'hot' && (!last || now - last.at > cooldownDays * DAY || score >= last.score + 10);\n\n  // Keep at most one data point per 6 days, so daily schedules do not skew the baseline.\n  const lastWeek = mem.weeks[mem.weeks.length - 1];\n  if (!lastWeek || now - lastWeek.at > 6 * DAY) mem.weeks = [...mem.weeks, { at: now, n7 }].slice(-12);\n  if (alert) mem.lastAlert = { at: now, score };\n  store.companies[key] = mem;\n\n  const newest = (r.newestJobTitles || [])[0];\n  out.push({ json: {\n    ...base, tier, score, alert,\n    reason: reasons.slice(0, 3).join('; '),\n    open_jobs: open, new_7d: n7, new_30d: n30,\n    weekly_baseline: Math.round(baseline * 10) / 10, baseline_source: baselineSource,\n    surge_ratio: Math.round(surge * 10) / 10,\n    target_team_share: Math.round(teamShare * 100) / 100,\n    senior_share: Math.round(seniorShare * 100) / 100,\n    keyword_roles: keywordRoles,\n    newest_title: newest ? newest.title : '',\n    newest_url: newest ? newest.url : '',\n  } });\n}\nreturn out.sort((a, b) => (Number(b.json.score) || -1) - (Number(a.json.score) || -1));\n"
+      }
+    },
+    {
+      "id": "52700245-7ddf-5acb-9ec6-b88d4229c635",
+      "name": "Log every account to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1380,
+        240
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Workflow settings').first().json.spreadsheetUrl }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow settings').first().json.scoresTab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "company_key"
+          ],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a3d84653-efe2-58c7-b4ef-78720e0e8d79",
+      "name": "New hot account?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "65e6fea9-cc42-5061-9454-1305b21bd9ee",
+              "leftValue": "={{ $json.alert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4ea3b19a-0f9f-5a09-ada7-474126e9eb6c",
+      "name": "Build Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        40
+      ],
+      "parameters": {
+        "jsCode": "// One Slack message for all new hot accounts, best first.\nconst s = $('Workflow settings').first().json;\nconst rows = $input.all().map((i) => i.json);\nconst clean = (t) => String(t).replace(/[<>|]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst lines = rows.map((r) => {\n  const title = r.newest_title ? `\\n    Newest: <${r.newest_url}|${clean(r.newest_title)}>` : '';\n  return `*${r.company}* (score ${r.score}): ${r.reason}${title}`;\n});\nconst text = `:fire: ${rows.length} account${rows.length === 1 ? '' : 's'} crossed your hiring score of ${s.hotScore}\\n\\n${lines.join('\\n')}`;\nreturn [{ json: { text } }];\n"
+      }
+    },
+    {
+      "id": "2239eea2-57eb-5aba-96a3-95d424e4dfba",
+      "name": "Post hot accounts to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1820,
+        40
+      ],
+      "parameters": {
+        "select": "channel",
+        "resource": "message",
+        "operation": "post",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow settings').first().json.slackChannel }}"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      }
+    },
+    {
+      "id": "fd7c380d-8111-560c-b2ef-6d78068841a4",
+      "name": "Post run failure to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        560
+      ],
+      "parameters": {
+        "select": "channel",
+        "resource": "message",
+        "operation": "post",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Workflow settings').first().json.slackChannel }}"
+        },
+        "text": "=:warning: Hiring surge scoring did not run. Apify said: {{ $json.error }}. Execution {{ $execution.id }}.",
+        "otherOptions": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every Monday at 8am": {
+      "main": [
+        [
+          {
+            "node": "Workflow settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow settings": {
+      "main": [
+        [
+          {
+            "node": "Build company list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build company list": {
+      "main": [
+        [
+          {
+            "node": "Any companies?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any companies?": {
+      "main": [
+        [
+          {
+            "node": "Get hiring signals",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Get hiring signals": {
+      "main": [
+        [
+          {
+            "node": "Score accounts and decide alerts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post run failure to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score accounts and decide alerts": {
+      "main": [
+        [
+          {
+            "node": "New hot account?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log every account to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New hot account?": {
+      "main": [
+        [
+          {
+            "node": "Build Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Build Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Post hot accounts to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
