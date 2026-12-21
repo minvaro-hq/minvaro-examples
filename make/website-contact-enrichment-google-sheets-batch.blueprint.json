@@ -117,7 +117,7 @@
         "actorId": "hp7JV8FXEz7q01vzy",
         "inputBodyhp7JV8FXEz7q01vzy": "{\n  \"rows\": [{{3.text}}],\n  \"maxPagesPerDomain\": 5,\n  \"detectTechStack\": true,\n  \"respectRobotsTxt\": true\n}",
         "timeout": "1800",
-        "memory": 256,
+        "memory": 512,
         "maxTotalChargeUsd": "0.30"
       },
       "metadata": {
