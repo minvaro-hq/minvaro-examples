@@ -5,6 +5,7 @@ Template JSON in the shape returned by the public Activepieces templates API (`f
 | File | Trigger | Steps after the trigger |
 |---|---|---|
 | `website-contact-enrichment-google-sheets.json` | Google Sheets: new row (domain in column A) | Run Actor, Code (flatten result), Google Sheets: update row (columns B to J) |
+| `website-contact-enrichment-google-sheets-batch.json` | Schedule: every day 8:00 UTC | Google Sheets: find rows (status column B empty), Code (build `rows` with the row number as id, up to 200), Run Actor once for the whole batch, Code (match results to rows by `inputIds`, the rest `no_result`), Loop: Google Sheets update row (columns B to J) |
 | `shopify-price-monitor-slack-alerts.json` | Schedule: every day 8:00 UTC | Run Actor (monitor mode), Code (changes and digest), Router, Google Sheets: insert rows, Slack: send message |
 | `ats-jobs-radar-slack-digest.json` | Schedule: every day 8:00 UTC | Run Actor (`onlyNewJobs`), Code (group by company), Router, Google Sheets: insert rows, Slack: send message |
 

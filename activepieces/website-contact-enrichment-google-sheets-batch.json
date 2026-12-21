@@ -1,0 +1,277 @@
+{
+ "name": "Enrich a whole Google Sheet of company domains in one run (batch)",
+ "summary": "Once a day, sends every new domain of a Google Sheet to Apify in one run and writes emails, phones, LinkedIn and tech stack back to each row by its row number.",
+ "description": "Batch mode of the Minvaro Website Contact and Tech Stack Enrichment Actor: one Apify run per batch (up to 200 rows) instead of one run per row. Each row is sent as { domain, id }, the Actor returns inputId on every result, and the flow writes columns B to J (status, company, primary email, all emails, phones, LinkedIn, tech stack, contact page, enriched at) back to the right row. Rows without a contact get no_result and cost nothing.",
+ "tags": [
+  {
+   "title": "lead",
+   "color": "#e4fded"
+  },
+  {
+   "title": "enrichment",
+   "color": "#e4fded"
+  },
+  {
+   "title": "batch",
+   "color": "#e4fded"
+  }
+ ],
+ "blogUrl": "https://github.com/minvaro-hq/minvaro-examples",
+ "author": "Minvaro",
+ "categories": [
+  "Sales"
+ ],
+ "pieces": [
+  "@activepieces/piece-schedule",
+  "@activepieces/piece-google-sheets",
+  "@activepieces/piece-apify"
+ ],
+ "flows": [
+  {
+   "displayName": "Enrich a whole Google Sheet of company domains in one run (batch)",
+   "trigger": {
+    "name": "trigger",
+    "type": "PIECE_TRIGGER",
+    "valid": false,
+    "displayName": "Every day",
+    "settings": {
+     "input": {
+      "hour_of_the_day": 8,
+      "timezone": "UTC",
+      "run_on_weekends": true
+     },
+     "pieceName": "@activepieces/piece-schedule",
+     "triggerName": "every_day",
+     "pieceVersion": "~0.1.5",
+     "propertySettings": {
+      "hour_of_the_day": {
+       "type": "MANUAL"
+      },
+      "timezone": {
+       "type": "MANUAL"
+      },
+      "run_on_weekends": {
+       "type": "MANUAL"
+      }
+     }
+    },
+    "nextAction": {
+     "name": "step_1",
+     "skip": false,
+     "type": "PIECE",
+     "valid": false,
+     "displayName": "Read the company rows",
+     "settings": {
+      "input": {
+       "spreadsheetId": "",
+       "sheetId": 0,
+       "includeTeamDrives": false,
+       "columnName": "B",
+       "searchValue": "",
+       "matchCase": false
+      },
+      "pieceName": "@activepieces/piece-google-sheets",
+      "actionName": "find_rows",
+      "pieceVersion": "~0.14.6",
+      "propertySettings": {
+       "spreadsheetId": {
+        "type": "MANUAL"
+       },
+       "sheetId": {
+        "type": "MANUAL"
+       },
+       "includeTeamDrives": {
+        "type": "MANUAL"
+       },
+       "columnName": {
+        "type": "MANUAL"
+       },
+       "searchValue": {
+        "type": "MANUAL"
+       },
+       "matchCase": {
+        "type": "MANUAL"
+       }
+      },
+      "errorHandlingOptions": {
+       "retryOnFailure": {
+        "value": false
+       },
+       "continueOnFailure": {
+        "value": false
+       }
+      }
+     },
+     "nextAction": {
+      "name": "step_2",
+      "skip": false,
+      "type": "CODE",
+      "valid": true,
+      "displayName": "Build the batch (domain + row id)",
+      "settings": {
+       "input": {
+        "rows": "{{step_1}}",
+        "max": 200
+       },
+       "sourceCode": {
+        "code": "export const code = async (inputs) => {\n  // Build the batch for Minvaro website-contact-enrichment: one { domain, id } per sheet row with a domain in column A\n  // and an empty status in column B. id is the sheet row number, returned by the Actor as inputId.\n  const rows = Array.isArray(inputs.rows) ? inputs.rows : [];\n  const batch = rows\n    .filter((r) => r && r.values && String(r.values.A || '').trim() && !String(r.values.B || '').trim())\n    .slice(0, Number(inputs.max) || 200)\n    .map((r) => ({ domain: String(r.values.A).trim(), id: String(r.row) }));\n  return { rows: batch, count: batch.length };\n};\n",
+        "packageJson": "{}"
+       },
+       "errorHandlingOptions": {
+        "retryOnFailure": {
+         "value": false
+        },
+        "continueOnFailure": {
+         "value": false
+        }
+       }
+      },
+      "nextAction": {
+       "name": "step_3",
+       "skip": false,
+       "type": "PIECE",
+       "valid": false,
+       "displayName": "Enrich the whole batch with Minvaro (one run)",
+       "settings": {
+        "input": {
+         "actorSource": "store",
+         "actorid": "hp7JV8FXEz7q01vzy",
+         "input": {
+          "body": {
+           "rows": "{{step_2['rows']}}",
+           "maxPagesPerDomain": 5,
+           "detectTechStack": true,
+           "respectRobotsTxt": true
+          }
+         },
+         "waitForFinish": true
+        },
+        "pieceName": "@activepieces/piece-apify",
+        "actionName": "runActor",
+        "pieceVersion": "~0.4.8",
+        "propertySettings": {
+         "actorSource": {
+          "type": "MANUAL"
+         },
+         "actorid": {
+          "type": "MANUAL"
+         },
+         "input": {
+          "type": "MANUAL"
+         },
+         "waitForFinish": {
+          "type": "MANUAL"
+         }
+        },
+        "errorHandlingOptions": {
+         "retryOnFailure": {
+          "value": false
+         },
+         "continueOnFailure": {
+          "value": false
+         }
+        }
+       },
+       "nextAction": {
+        "name": "step_4",
+        "skip": false,
+        "type": "CODE",
+        "valid": true,
+        "displayName": "Match results to rows by inputId",
+        "settings": {
+         "input": {
+          "sent": "{{step_2['rows']}}",
+          "items": "{{step_3['datasetItems']}}"
+         },
+         "sourceCode": {
+          "code": "export const code = async (inputs) => {\n  // One update per input row: found rows come from the dataset (matched by inputIds, so duplicates all get the data);\n  // every other row gets no_result. The Apify run's RUN_SUMMARY record has the reason per inputId.\n  const sent = Array.isArray(inputs.sent) ? inputs.sent : [];\n  const items = Array.isArray(inputs.items) ? inputs.items : [];\n  const byId = new Map();\n  for (const it of items) for (const id of (it.inputIds || [it.inputId])) if (id !== undefined && id !== null) byId.set(String(id), it);\n  const list = (v) => (Array.isArray(v) ? v.filter(Boolean).join(', ') : (v || ''));\n  const now = new Date().toISOString();\n  return sent.map((s) => {\n    const r = byId.get(String(s.id));\n    if (!r) return { row: s.id, B: 'no_result', C: '', D: '', E: '', F: '', G: '', H: '', I: 'no public contact found or site unreachable (see RUN_SUMMARY, inputId ' + s.id + ')', J: now };\n    return { row: s.id, B: r.status || 'ok', C: r.companyName || '', D: r.primaryEmail || '', E: list(r.emails), F: list(r.phones), G: r.linkedin || '', H: list(r.techStack), I: r.contactPage || '', J: now };\n  });\n};\n",
+          "packageJson": "{}"
+         },
+         "errorHandlingOptions": {
+          "retryOnFailure": {
+           "value": false
+          },
+          "continueOnFailure": {
+           "value": false
+          }
+         }
+        },
+        "nextAction": {
+         "name": "step_5",
+         "skip": false,
+         "type": "LOOP_ON_ITEMS",
+         "valid": true,
+         "displayName": "For each sheet row",
+         "settings": {
+          "items": "{{step_4}}"
+         },
+         "firstLoopAction": {
+          "name": "step_6",
+          "skip": false,
+          "type": "PIECE",
+          "valid": false,
+          "displayName": "Write the result to its row",
+          "settings": {
+           "input": {
+            "spreadsheetId": "",
+            "sheetId": 0,
+            "includeTeamDrives": false,
+            "first_row_headers": true,
+            "row_id": "{{step_5['item']['row']}}",
+            "values": {
+             "B": "{{step_5['item']['B']}}",
+             "C": "{{step_5['item']['C']}}",
+             "D": "{{step_5['item']['D']}}",
+             "E": "{{step_5['item']['E']}}",
+             "F": "{{step_5['item']['F']}}",
+             "G": "{{step_5['item']['G']}}",
+             "H": "{{step_5['item']['H']}}",
+             "I": "{{step_5['item']['I']}}",
+             "J": "{{step_5['item']['J']}}"
+            }
+           },
+           "pieceName": "@activepieces/piece-google-sheets",
+           "actionName": "update_row",
+           "pieceVersion": "~0.14.6",
+           "propertySettings": {
+            "spreadsheetId": {
+             "type": "MANUAL"
+            },
+            "sheetId": {
+             "type": "MANUAL"
+            },
+            "includeTeamDrives": {
+             "type": "MANUAL"
+            },
+            "first_row_headers": {
+             "type": "MANUAL"
+            },
+            "row_id": {
+             "type": "MANUAL"
+            },
+            "values": {
+             "type": "MANUAL"
+            }
+           },
+           "errorHandlingOptions": {
+            "retryOnFailure": {
+             "value": false
+            },
+            "continueOnFailure": {
+             "value": false
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "valid": false,
+   "notes": [],
+   "schemaVersion": "16"
+  }
+ ]
+}

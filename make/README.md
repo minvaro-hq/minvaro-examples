@@ -5,6 +5,7 @@ Scenario blueprints for the official [Apify app on Make](https://docs.apify.com/
 | File | Flow |
 |---|---|
 | `website-contact-enrichment-google-sheets.blueprint.json` | Search rows where column A (domain) is filled and column B (status) is empty, up to 25. For each row mark it `no_result` (column B) with today's date (column J), run the Actor at 256 MB, and when it returns an item (a contact was found) update columns B to J with it. The Actor returns no item for domains without contact or with errors since 2026-12-18; the run's `RUN_SUMMARY` record says why. |
+| `website-contact-enrichment-google-sheets-batch.blueprint.json` | Batch mode (Actor build 1.1.9+): search up to 200 rows where column A (domain) is filled and column B (status) is empty, mark each `no_result` with today's date, aggregate them into one `rows` list (`{domain, id: row number}`), run the Actor **once** for the whole batch with a USD 0.30 cap, get the items and update each row by `inputId` (columns B to J). One run instead of one per row: faster, and one start cost instead of 200. |
 | `shopify-price-monitor-slack-alerts.blueprint.json` | Run the monitor, get items, then a router: changed rows go to Google Sheets; price drops and restocks also go to Slack. |
 | `ats-jobs-radar-slack-digest.blueprint.json` | Run the radar with `onlyNewJobs`, get items, then a router: each new job goes to Google Sheets and to Slack. |
 

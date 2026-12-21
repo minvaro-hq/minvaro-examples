@@ -1,0 +1,227 @@
+{
+  "name": "Enrich a whole Google Sheet of company domains in one Apify run (Minvaro batch mode)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-sheets:filterRows",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "spreadsheetId": "",
+        "sheetId": "Companies",
+        "includesHeaders": true,
+        "tableFirstRow": "A1:Z1",
+        "filter": [
+          [
+            {
+              "a": "A",
+              "o": "text:notequal",
+              "b": ""
+            },
+            {
+              "a": "B",
+              "o": "text:equal",
+              "b": ""
+            }
+          ]
+        ],
+        "sortOrder": "asc",
+        "valueRenderOption": "FORMATTED_VALUE",
+        "dateTimeRenderOption": "FORMATTED_STRING",
+        "limit": "200"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "google-sheets:updateRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "spreadsheetId": "",
+        "sheetId": "Companies",
+        "includesHeaders": true,
+        "rowNumber": "{{1.`__ROW_NUMBER__`}}",
+        "valueInputOption": "RAW",
+        "values": {
+          "1": "no_result",
+          "8": "no public contact found or site unreachable (see RUN_SUMMARY in the Apify run, same inputId)",
+          "9": "{{formatDate(now; \"YYYY-MM-DD\")}}"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 150,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:TextAggregator",
+      "version": 1,
+      "parameters": {
+        "rowSeparator": "other",
+        "otherRowSeparator": ",",
+        "feeder": 1
+      },
+      "mapper": {
+        "value": "{\"domain\":\"{{replace(1.`0`; \"\\\"\"; \"\")}}\",\"id\":\"{{1.`__ROW_NUMBER__`}}\"}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "apify:runActorNew",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "actor_search_type": "store",
+        "runSync": true,
+        "actorId": "hp7JV8FXEz7q01vzy",
+        "inputBodyhp7JV8FXEz7q01vzy": "{\n  \"rows\": [{{3.text}}],\n  \"maxPagesPerDomain\": 5,\n  \"detectTechStack\": true,\n  \"respectRobotsTxt\": true\n}",
+        "timeout": "1800",
+        "memory": 256,
+        "maxTotalChargeUsd": "0.30"
+      },
+      "metadata": {
+        "designer": {
+          "x": 450,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "module": "apify:fetchDatasetItems",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "datasetId": "{{4.defaultDatasetId}}",
+        "type": "clean",
+        "format": "json",
+        "limit": "10000"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "module": "google-sheets:updateRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "spreadsheetId": "",
+        "sheetId": "Companies",
+        "includesHeaders": true,
+        "rowNumber": "{{5.inputId}}",
+        "valueInputOption": "RAW",
+        "values": {
+          "1": "{{5.status}}",
+          "2": "{{5.companyName}}",
+          "3": "{{5.primaryEmail}}",
+          "4": "{{join(5.emails; \", \")}}",
+          "5": "{{join(5.phones; \", \")}}",
+          "6": "{{5.linkedin}}",
+          "7": "{{join(5.techStack; \", \")}}",
+          "8": "{{5.contactPage}}",
+          "9": "{{formatDate(now; \"YYYY-MM-DD\")}}"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 750,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
