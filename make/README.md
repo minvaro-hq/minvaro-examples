@@ -1,6 +1,6 @@
 # Make blueprints for Minvaro tools
 
-Scenario blueprints for the official [Apify app on Make](https://docs.apify.com/platform/integrations/make). Modules used: `apify:runActorNew` (Run an Actor, synchronous), `apify:fetchDatasetItems` (Get Dataset Items), `google-sheets:filterRows`, `google-sheets:updateRow`, `google-sheets:addRow`, `builtin:BasicRouter` and `slack:CreateMessage`.
+Scenario blueprints for the official [Apify app on Make](https://docs.apify.com/platform/integrations/make). Modules used: `apify:runActorNew` (Run an Actor, synchronous), `apify:fetchDatasetItems` (Get Dataset Items), `google-sheets:filterRows`, `google-sheets:updateRow`, `google-sheets:addRow`, `builtin:BasicRouter`, `builtin:BasicAggregator`, `util:SetVariables`, `util:TextAggregator`, `builtin:Ignore` (error handler) and `slack:CreateMessage`.
 
 | File | Flow |
 |---|---|
@@ -8,6 +8,7 @@ Scenario blueprints for the official [Apify app on Make](https://docs.apify.com/
 | `website-contact-enrichment-google-sheets-batch.blueprint.json` | Batch mode (Actor build 1.1.9+): search up to 200 rows where column A (domain) is filled and column B (status) is empty, mark each `no_result` with today's date, aggregate them into one `rows` list (`{domain, id: row number}`), run the Actor **once** for the whole batch with a USD 0.30 cap, get the items and update each row by `inputId` (columns B to J). One run instead of one per row: faster, and one start cost instead of 200. |
 | `shopify-price-monitor-slack-alerts.blueprint.json` | Run the monitor, get items, then a router: changed rows go to Google Sheets; price drops and restocks also go to Slack. |
 | `ats-jobs-radar-slack-digest.blueprint.json` | Run the radar with `onlyNewJobs`, get items, then a router: each new job goes to Google Sheets and to Slack. |
+| `hiring-surge-account-scoring-slack.blueprint.json` | Weekly hiring surge scoring (same idea as the n8n template): a **Settings** module, one Company Hiring Signals run for the whole list with a cost cap, then for each company a 0 to 100 score (fresh volume 30, surge against its own baseline 30, target teams and keywords 25, seniority 15) built with Make functions, an upsert into a **Scores** tab (header in `scores-header-make.csv` on the [template page](https://minvaro-hq.github.io/templates/hiring-surge-scoring/), columns A to Z; the last five keep baseline and alert state), and one Slack digest for new hot accounts. A failed run or a start error posts the reason to Slack. Volume points come in steps (1, 2, 5, 10, 20, 40 new roles) and the baseline after two runs is a running average (70% previous, 30% latest), because Make has no code step on the free plan. |
 
 ## Import
 

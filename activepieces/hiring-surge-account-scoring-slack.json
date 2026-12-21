@@ -1,0 +1,429 @@
+{
+ "name": "Hiring surge account scoring: Slack alerts and Google Sheets log",
+ "summary": "Score target accounts 0 to 100 every week from their public job boards against each company's own baseline, alert Slack only for new hot accounts and log every account to Google Sheets.",
+ "description": "Runs the Minvaro Company Hiring Signals Actor on Apify for your account list, scores each company on fresh hiring volume (30), surge against its own weekly baseline (30), share of roles in your target teams plus keyword matches (25) and senior share (15), keeps baselines in the flow store, posts one Slack digest for accounts that cross your hot score (with a cooldown) and appends every account to a Scores sheet. A failed run posts its reason to Slack. Cost: USD 0.01 per company whose job board is read; companies with no board found are free.",
+ "tags": [
+  {
+   "title": "sales",
+   "color": "#e4fded"
+  },
+  {
+   "title": "hiring",
+   "color": "#e4fded"
+  }
+ ],
+ "blogUrl": "https://minvaro-hq.github.io/templates/hiring-surge-scoring/",
+ "author": "Minvaro",
+ "categories": [
+  "Sales"
+ ],
+ "pieces": [
+  "@activepieces/piece-schedule",
+  "@activepieces/piece-store",
+  "@activepieces/piece-apify",
+  "@activepieces/piece-google-sheets",
+  "@activepieces/piece-slack"
+ ],
+ "flows": [
+  {
+   "displayName": "Hiring surge account scoring: Slack alerts and Google Sheets log",
+   "trigger": {
+    "name": "trigger",
+    "type": "PIECE_TRIGGER",
+    "valid": true,
+    "displayName": "Every Monday at 8:00",
+    "settings": {
+     "input": {
+      "timezone": "UTC",
+      "day_of_the_week": 1,
+      "hour_of_the_day": 8
+     },
+     "pieceName": "@activepieces/piece-schedule",
+     "triggerName": "every_week",
+     "pieceVersion": "~0.1.29",
+     "propertySettings": {
+      "timezone": {
+       "type": "MANUAL"
+      },
+      "day_of_the_week": {
+       "type": "MANUAL"
+      },
+      "hour_of_the_day": {
+       "type": "MANUAL"
+      }
+     }
+    },
+    "nextAction": {
+     "name": "step_1",
+     "skip": false,
+     "type": "PIECE",
+     "valid": true,
+     "displayName": "Load baselines",
+     "settings": {
+      "input": {
+       "key": "minvaro-hiring-surge-baselines",
+       "defaultValue": "{}",
+       "store_scope": "FLOW"
+      },
+      "pieceName": "@activepieces/piece-store",
+      "actionName": "get",
+      "pieceVersion": "~0.7.1",
+      "propertySettings": {
+       "key": {
+        "type": "MANUAL"
+       },
+       "defaultValue": {
+        "type": "MANUAL"
+       },
+       "store_scope": {
+        "type": "MANUAL"
+       }
+      },
+      "errorHandlingOptions": {
+       "retryOnFailure": {
+        "value": false
+       },
+       "continueOnFailure": {
+        "value": false
+       }
+      }
+     },
+     "nextAction": {
+      "name": "step_2",
+      "skip": false,
+      "type": "PIECE",
+      "valid": false,
+      "displayName": "Get hiring signals",
+      "settings": {
+       "input": {
+        "actorSource": "store",
+        "actorid": "P0tdtzW6Z9fpfLksd",
+        "input": {
+         "body": {
+          "companies": [
+           "stripe.com",
+           "linear.app",
+           "figma.com",
+           "notion.so",
+           "ramp.com"
+          ],
+          "signalKeywords": [
+           "security",
+           "revops"
+          ],
+          "includeJobTitles": false
+         }
+        },
+        "waitForFinish": true
+       },
+       "pieceName": "@activepieces/piece-apify",
+       "actionName": "runActor",
+       "pieceVersion": "~0.4.8",
+       "propertySettings": {
+        "actorSource": {
+         "type": "MANUAL"
+        },
+        "actorid": {
+         "type": "MANUAL"
+        },
+        "input": {
+         "type": "MANUAL"
+        },
+        "waitForFinish": {
+         "type": "MANUAL"
+        }
+       },
+       "errorHandlingOptions": {
+        "retryOnFailure": {
+         "value": false
+        },
+        "continueOnFailure": {
+         "value": true
+        }
+       }
+      },
+      "nextAction": {
+       "name": "step_3",
+       "skip": false,
+       "type": "CODE",
+       "valid": true,
+       "displayName": "Score accounts and decide alerts",
+       "settings": {
+        "input": {
+         "run": "{{step_2['run']}}",
+         "items": "{{step_2['datasetItems']}}",
+         "state": "{{step_1}}",
+         "targetTeams": "Engineering, Sales",
+         "seniorLevels": "senior, lead/staff/principal, manager, director/vp/head",
+         "hotScore": 70,
+         "warmScore": 45,
+         "alertCooldownDays": 7
+        },
+        "sourceCode": {
+         "code": "export const code = async (inputs) => {\n  // Same scoring as the Minvaro n8n template (n8n/hiring-surge-account-scoring-slack.json).\n  // Baselines live in the flow store (step \"Load baselines\"), saved again by \"Save baselines\".\n  const run = inputs.run || {};\n  const items = Array.isArray(inputs.items) ? inputs.items : [];\n  if (run.status !== 'SUCCEEDED') {\n    const why = run.id ? `Apify run ${run.id} ended with status ${run.status}. Details: https://console.apify.com/view/runs/${run.id}`\n      : 'the Apify step failed before a run started (check the token, the Actor input and the run log).';\n    return { failed: 1, failureText: `:warning: Hiring surge scoring did not finish: ${why}`, rows: [], alertCount: 0, message: '', state: inputs.state || '{}' };\n  }\n  const settings = {\n    targetTeams: inputs.targetTeams, seniorLevels: inputs.seniorLevels, hotScore: inputs.hotScore,\n    warmScore: inputs.warmScore, alertCooldownDays: inputs.alertCooldownDays,\n  };\n  let state = {};\n  try { state = typeof inputs.state === 'string' ? JSON.parse(inputs.state || '{}') : (inputs.state || {}); } catch (e) { state = {}; }\n  const $ = () => ({ first: () => ({ json: settings }) });\n  const $getWorkflowStaticData = () => state;\n  const $input = { all: () => items.map((json) => ({ json })) };\n  const scored = (() => {\n    // Score every company from its hiring signals and decide who gets a Slack alert.\n    // Baseline: the company's own weekly pace from earlier production runs (kept in workflow static data).\n    // Before 2 earlier runs exist, the baseline is the rest of its last 30 days: (new30 - new7) / 3.3 weeks.\n    const s = $('Workflow settings').first().json;\n    const list = (v) => String(v || '').split(/[\\n,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);\n    const teams = list(s.targetTeams);\n    const seniorLevels = list(s.seniorLevels);\n    const hot = Number(s.hotScore) || 70;\n    const warm = Number(s.warmScore) || 45;\n    const cooldownDays = Number(s.alertCooldownDays) || 7;\n    const DAY = 86400000;\n    const now = Date.now();\n    const store = $getWorkflowStaticData('global');\n    store.companies = store.companies || {};\n\n    const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));\n    const pct = (x) => `${Math.round(x * 100)}%`;\n    const sumWhere = (arr, names) => (arr || [])\n      .filter((e) => names.includes(String(e.name || '').toLowerCase()))\n      .reduce((t, e) => t + (Number(e.count) || 0), 0);\n\n    const out = [];\n    for (const item of $input.all()) {\n      const r = item.json;\n      const key = String(r.careersBoardUrl || r.input || r.company || '').toLowerCase();\n      if (!key) continue;\n      const base = {\n        checked_at: new Date(now).toISOString(),\n        company_key: key,\n        company: r.company || r.input,\n        input: r.input,\n        status: r.status || 'unknown',\n        careers_board_url: r.careersBoardUrl || '',\n      };\n      if (r.status !== 'ok') {\n        out.push({ json: { ...base, tier: 'unscored', score: '', alert: false,\n          reason: `Not scored: ${r.status}${r.error ? ` (${r.error})` : ''}` } });\n        continue;\n      }\n\n      const open = Number(r.openJobs) || 0;\n      const n7 = Number(r.newJobsLast7Days) || 0;\n      const n30 = Number(r.newJobsLast30Days) || 0;\n      const mem = store.companies[key] || { weeks: [] };\n      const past = mem.weeks.filter((w) => now - w.at > 6 * DAY).slice(-8);\n      const baseline = past.length >= 2\n        ? past.reduce((t, w) => t + w.n7, 0) / past.length\n        : Math.max(0, n30 - n7) / 3.3;\n      const baselineSource = past.length >= 2 ? `${past.length} earlier runs` : 'rest of last 30 days';\n      const surge = n7 / Math.max(0.5, baseline);\n\n      const teamRoles = sumWhere(r.topFunctions, teams);\n      const teamShare = open ? teamRoles / open : 0;\n      const seniorShare = open ? sumWhere(r.seniorityMix, seniorLevels) / open : 0;\n      const keywordRoles = (r.signalKeywordMatches || []).reduce((t, k) => t + (Number(k.openJobs) || 0), 0);\n\n      // 100 points: fresh volume 30, surge 30, team fit 25, seniority 15.\n      const volumePts = 30 * clamp(Math.log2(1 + n30) / Math.log2(41), 0, 1);\n      const surgePts = n7 >= 2 ? 30 * clamp((surge - 1) / 2, 0, 1) : 0;\n      const teamPts = Math.min(20, teamShare * 40) + Math.min(5, keywordRoles);\n      const seniorPts = 15 * clamp(seniorShare / 0.6, 0, 1);\n      const score = Math.round(volumePts + surgePts + teamPts + seniorPts);\n      const tier = score >= hot ? 'hot' : score >= warm ? 'warm' : 'cold';\n\n      const reasons = [];\n      if (n7 >= 2 && surge >= 1.5) reasons.push(`${n7} new roles in 7 days, ${surge.toFixed(1)}x its usual weekly pace`);\n      else if (n30) reasons.push(`${n30} new role${n30 === 1 ? '' : 's'} in 30 days (${n7} this week)`);\n      if (teamRoles) reasons.push(`${pct(teamShare)} of ${open} openings in ${s.targetTeams}`);\n      if (seniorShare >= 0.3) reasons.push(`${pct(seniorShare)} senior or leadership`);\n      if (keywordRoles) reasons.push(`${keywordRoles} roles match your keywords`);\n      if (!reasons.length) reasons.push(`${open} open roles, little new hiring`);\n\n      const last = mem.lastAlert;\n      const alert = tier === 'hot' && (!last || now - last.at > cooldownDays * DAY || score >= last.score + 10);\n\n      // Keep at most one data point per 6 days, so daily schedules do not skew the baseline.\n      const lastWeek = mem.weeks[mem.weeks.length - 1];\n      if (!lastWeek || now - lastWeek.at > 6 * DAY) mem.weeks = [...mem.weeks, { at: now, n7 }].slice(-12);\n      if (alert) mem.lastAlert = { at: now, score };\n      store.companies[key] = mem;\n\n      const newest = (r.newestJobTitles || [])[0];\n      out.push({ json: {\n        ...base, tier, score, alert,\n        reason: reasons.slice(0, 3).join('; '),\n        open_jobs: open, new_7d: n7, new_30d: n30,\n        weekly_baseline: Math.round(baseline * 10) / 10, baseline_source: baselineSource,\n        surge_ratio: Math.round(surge * 10) / 10,\n        target_team_share: Math.round(teamShare * 100) / 100,\n        senior_share: Math.round(seniorShare * 100) / 100,\n        keyword_roles: keywordRoles,\n        newest_title: newest ? newest.title : '',\n        newest_url: newest ? newest.url : '',\n      } });\n    }\n    return out.sort((a, b) => (Number(b.json.score) || -1) - (Number(a.json.score) || -1));\n  })();\n  const rows = scored.map((i) => i.json);\n  const hot = rows.filter((r) => r.alert);\n  const clean = (t) => String(t).replace(/[<>|]/g, ' ').replace(/\\s+/g, ' ').trim();\n  const lines = hot.map((r) => `*${r.company}* (score ${r.score}): ${r.reason}` + (r.newest_title ? `\\n    Newest: <${r.newest_url}|${clean(r.newest_title)}>` : ''));\n  const message = hot.length ? `:fire: ${hot.length} account${hot.length === 1 ? '' : 's'} crossed your hiring score of ${settings.hotScore}\\n\\n${lines.join('\\n')}` : '';\n  return { failed: 0, failureText: '', rows, alertCount: hot.length, message, state: JSON.stringify(state) };\n};\n",
+         "packageJson": "{}"
+        },
+        "errorHandlingOptions": {
+         "retryOnFailure": {
+          "value": false
+         },
+         "continueOnFailure": {
+          "value": false
+         }
+        }
+       },
+       "nextAction": {
+        "name": "step_4",
+        "skip": false,
+        "type": "ROUTER",
+        "valid": true,
+        "displayName": "Did the run fail?",
+        "settings": {
+         "branches": [
+          {
+           "branchName": "Failed",
+           "branchType": "CONDITION",
+           "conditions": [
+            [
+             {
+              "operator": "NUMBER_IS_GREATER_THAN",
+              "firstValue": "{{step_3['failed']}}",
+              "secondValue": "0"
+             }
+            ]
+           ]
+          },
+          {
+           "branchName": "Scored",
+           "branchType": "FALLBACK"
+          }
+         ],
+         "executionType": "EXECUTE_FIRST_MATCH"
+        },
+        "children": [
+         {
+          "name": "step_5",
+          "skip": false,
+          "type": "PIECE",
+          "valid": false,
+          "displayName": "Post run failure to Slack",
+          "settings": {
+           "input": {
+            "channel": "",
+            "text": "{{step_3['failureText']}}",
+            "sendAsBot": true,
+            "unfurlLinks": false
+           },
+           "pieceName": "@activepieces/piece-slack",
+           "actionName": "send_channel_message",
+           "pieceVersion": "~0.11.5",
+           "propertySettings": {
+            "channel": {
+             "type": "MANUAL"
+            },
+            "text": {
+             "type": "MANUAL"
+            },
+            "sendAsBot": {
+             "type": "MANUAL"
+            },
+            "unfurlLinks": {
+             "type": "MANUAL"
+            }
+           },
+           "errorHandlingOptions": {
+            "retryOnFailure": {
+             "value": false
+            },
+            "continueOnFailure": {
+             "value": false
+            }
+           }
+          }
+         },
+         {
+          "name": "step_6",
+          "skip": false,
+          "type": "PIECE",
+          "valid": true,
+          "displayName": "Save baselines",
+          "settings": {
+           "input": {
+            "key": "minvaro-hiring-surge-baselines",
+            "value": "{{step_3['state']}}",
+            "store_scope": "FLOW"
+           },
+           "pieceName": "@activepieces/piece-store",
+           "actionName": "put",
+           "pieceVersion": "~0.7.1",
+           "propertySettings": {
+            "key": {
+             "type": "MANUAL"
+            },
+            "value": {
+             "type": "MANUAL"
+            },
+            "store_scope": {
+             "type": "MANUAL"
+            }
+           },
+           "errorHandlingOptions": {
+            "retryOnFailure": {
+             "value": false
+            },
+            "continueOnFailure": {
+             "value": false
+            }
+           }
+          },
+          "nextAction": {
+           "name": "step_7",
+           "skip": false,
+           "type": "PIECE",
+           "valid": false,
+           "displayName": "Log every account to Google Sheets",
+           "settings": {
+            "input": {
+             "spreadsheetId": "",
+             "sheetId": 0,
+             "includeTeamDrives": false,
+             "input_type": "json",
+             "headerRow": 1,
+             "values": {
+              "values": "{{step_3['rows']}}"
+             },
+             "overwrite": false,
+             "as_string": false,
+             "check_for_duplicate": false,
+             "check_for_duplicate_column": {}
+            },
+            "pieceName": "@activepieces/piece-google-sheets",
+            "actionName": "google-sheets-insert-multiple-rows",
+            "pieceVersion": "~0.14.6",
+            "propertySettings": {
+             "spreadsheetId": {
+              "type": "MANUAL"
+             },
+             "sheetId": {
+              "type": "MANUAL"
+             },
+             "includeTeamDrives": {
+              "type": "MANUAL"
+             },
+             "input_type": {
+              "type": "MANUAL"
+             },
+             "headerRow": {
+              "type": "MANUAL"
+             },
+             "values": {
+              "type": "MANUAL"
+             },
+             "overwrite": {
+              "type": "MANUAL"
+             },
+             "as_string": {
+              "type": "MANUAL"
+             },
+             "check_for_duplicate": {
+              "type": "MANUAL"
+             },
+             "check_for_duplicate_column": {
+              "type": "MANUAL"
+             }
+            },
+            "errorHandlingOptions": {
+             "retryOnFailure": {
+              "value": false
+             },
+             "continueOnFailure": {
+              "value": false
+             }
+            }
+           },
+           "nextAction": {
+            "name": "step_8",
+            "skip": false,
+            "type": "ROUTER",
+            "valid": true,
+            "displayName": "Any new hot account?",
+            "settings": {
+             "branches": [
+              {
+               "branchName": "Yes",
+               "branchType": "CONDITION",
+               "conditions": [
+                [
+                 {
+                  "operator": "NUMBER_IS_GREATER_THAN",
+                  "firstValue": "{{step_3['alertCount']}}",
+                  "secondValue": "0"
+                 }
+                ]
+               ]
+              },
+              {
+               "branchName": "Otherwise",
+               "branchType": "FALLBACK"
+              }
+             ],
+             "executionType": "EXECUTE_FIRST_MATCH"
+            },
+            "children": [
+             {
+              "name": "step_9",
+              "skip": false,
+              "type": "PIECE",
+              "valid": false,
+              "displayName": "Post new hot accounts to Slack",
+              "settings": {
+               "input": {
+                "channel": "",
+                "text": "{{step_3['message']}}",
+                "sendAsBot": true,
+                "unfurlLinks": false
+               },
+               "pieceName": "@activepieces/piece-slack",
+               "actionName": "send_channel_message",
+               "pieceVersion": "~0.11.5",
+               "propertySettings": {
+                "channel": {
+                 "type": "MANUAL"
+                },
+                "text": {
+                 "type": "MANUAL"
+                },
+                "sendAsBot": {
+                 "type": "MANUAL"
+                },
+                "unfurlLinks": {
+                 "type": "MANUAL"
+                }
+               },
+               "errorHandlingOptions": {
+                "retryOnFailure": {
+                 "value": false
+                },
+                "continueOnFailure": {
+                 "value": false
+                }
+               }
+              }
+             },
+             null
+            ]
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    }
+   },
+   "valid": false,
+   "notes": [],
+   "schemaVersion": "16"
+  }
+ ]
+}
