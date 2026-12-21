@@ -1,5 +1,7 @@
 # Minvaro examples
 
+[![Listed in ToolIndex](https://toolindex.org/badges/toolindex.svg)](https://toolindex.org/)
+
 Ready-to-run examples for [Minvaro](https://minvaro-hq.github.io/) web data tools on [Apify](https://apify.com/minvaro?utm_source=github&utm_medium=readme&utm_campaign=minvaro-examples): job postings, hiring signals, app reviews and domain availability. Every tool works from the Apify API, the official Python and Node.js clients, and the Apify MCP server for AI agents.
 
 | Tool | What it does | Apify Store |
