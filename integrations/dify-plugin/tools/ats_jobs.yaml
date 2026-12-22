@@ -1,0 +1,50 @@
+identity:
+  name: ats_jobs
+  author: minvaro
+  label:
+    en_US: Open jobs from company ATS boards
+description:
+  human:
+    en_US: Every open job from Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters boards for the companies you name.
+  llm: Use to list current open job postings at specific companies. Input comma-separated company websites, ATS slugs or board URLs and optional title keywords. Returns one item per job with title, location, department, remote flag, salary when published, posted date and URL.
+parameters:
+  - name: companies
+    type: string
+    required: true
+    label:
+      en_US: Companies
+    human_description:
+      en_US: Comma-separated websites, ATS slugs or board URLs
+    llm_description: Comma-separated company websites, ATS slugs (stripe) or job board URLs.
+    form: llm
+  - name: keywords
+    type: string
+    required: false
+    label:
+      en_US: Title keywords
+    human_description:
+      en_US: Optional comma-separated keywords
+    llm_description: Optional comma-separated keywords that job titles must contain.
+    form: llm
+  - name: max_results
+    type: number
+    required: false
+    default: 100
+    label:
+      en_US: Max results
+    human_description:
+      en_US: Maximum jobs returned
+    llm_description: Maximum number of jobs to return.
+    form: llm
+  - name: max_charge_usd
+    type: number
+    required: false
+    default: 0.5
+    label:
+      en_US: Max charge per run (USD)
+    human_description:
+      en_US: Hard spend cap passed to Apify as maxTotalChargeUsd.
+    form: form
+extra:
+  python:
+    source: tools/ats_jobs.py

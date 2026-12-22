@@ -1,0 +1,41 @@
+identity:
+  name: domain_availability
+  author: minvaro
+  label:
+    en_US: Domain availability
+description:
+  human:
+    en_US: Check which domain names are available across TLDs via registry RDAP with DNS fallback.
+  llm: Use to check whether domain names are available. Input comma-separated names without TLD and comma-separated TLDs. Returns one item per domain with availability status.
+parameters:
+  - name: names
+    type: string
+    required: true
+    label:
+      en_US: Names
+    human_description:
+      en_US: Comma-separated names without TLD
+    llm_description: Comma-separated names to check, without TLD (e.g. minvaro, datamine).
+    form: llm
+  - name: tlds
+    type: string
+    required: false
+    default: com, io, ai
+    label:
+      en_US: TLDs
+    human_description:
+      en_US: Comma-separated TLDs
+    llm_description: Comma-separated TLDs such as com, io, ai.
+    form: llm
+  - name: max_charge_usd
+    type: number
+    required: false
+    default: 0.5
+    label:
+      en_US: Max charge per run (USD)
+    human_description:
+      en_US: Hard spend cap passed to Apify as maxTotalChargeUsd.
+    form: form
+extra:
+  python:
+    source: tools/domain_availability.py

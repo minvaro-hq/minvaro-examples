@@ -1,0 +1,28 @@
+{
+  "name": "n8n-nodes-minvaro",
+  "version": "0.1.0",
+  "description": "n8n community node for Minvaro web data: open jobs from company ATS boards, company hiring signals and domain availability, run on your own Apify account.",
+  "keywords": ["n8n-community-node-package", "hiring signals", "job postings", "greenhouse", "lever", "ashby", "domain availability", "apify"],
+  "license": "MIT",
+  "homepage": "https://minvaro-hq.github.io/",
+  "author": { "name": "Minvaro", "email": "minvaro.global@gmail.com" },
+  "repository": { "type": "git", "url": "https://github.com/minvaro-hq/minvaro-examples.git" },
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && cp nodes/Minvaro/minvaro.svg dist/nodes/Minvaro/",
+    "lint": "tsc --noEmit"
+  },
+  "files": ["dist"],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": ["dist/credentials/MinvaroApifyApi.credentials.js"],
+    "nodes": ["dist/nodes/Minvaro/Minvaro.node.js"]
+  },
+  "devDependencies": {
+    "n8n-workflow": "*",
+    "typescript": "~5.6.0"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

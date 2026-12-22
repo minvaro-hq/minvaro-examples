@@ -1,0 +1,29 @@
+identity:
+  author: minvaro
+  name: minvaro
+  label:
+    en_US: Minvaro
+  description:
+    en_US: Hiring signals, ATS job postings and domain availability via your Apify account.
+  icon: icon.svg
+  tags:
+    - business
+    - search
+credentials_for_provider:
+  apify_token:
+    type: secret-input
+    required: true
+    label:
+      en_US: Apify API token
+    placeholder:
+      en_US: apify_api_...
+    help:
+      en_US: Runs are billed to your Apify account at each Minvaro tool price. A scoped token with Run on the minvaro Actors is enough.
+    url: https://console.apify.com/settings/integrations
+tools:
+  - tools/company_hiring_signals.yaml
+  - tools/ats_jobs.yaml
+  - tools/domain_availability.yaml
+extra:
+  python:
+    source: provider/minvaro.py

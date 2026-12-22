@@ -147,6 +147,17 @@ Each tool has public example tasks with a saved input you can run in one click i
 
 OpenAPI 3.1 specs for Website Contact & Tech Stack Enrichment, Shopify Product & Price Monitor and ATS Jobs Radar, with copy-paste curl, Python and JavaScript calls, are in [openapi/](openapi/) and on the web at https://minvaro-hq.github.io/api/ . They call the Apify endpoint `run-sync-get-dataset-items` with `Authorization: Bearer $APIFY_TOKEN` and describe the output rows. Apify also serves a generated OpenAPI 3.0 file for every tool at `https://api.apify.com/v2/acts/minvaro~<tool>/builds/default/openapi.json`.
 
+## Platform integrations (GitHub Actions, n8n node, Dify, Pipedream)
+
+| Platform | What | Path |
+|---|---|---|
+| GitHub Actions | `uses: minvaro-hq/minvaro-examples/actions/run-minvaro@main`: run any Minvaro tool in a workflow, results as a JSON file, spend cap per run | [actions/run-minvaro](actions/run-minvaro) |
+| n8n | Community node source `n8n-nodes-minvaro` (hiring signals, ATS jobs, domain checks); build and link on self-hosted n8n | [integrations/n8n-nodes-minvaro](integrations/n8n-nodes-minvaro) |
+| Dify | Tool plugin source (3 tools, your Apify token, privacy policy included); package with the Dify plugin CLI | [integrations/dify-plugin](integrations/dify-plugin) |
+| Pipedream | Two actions for your connected Apify account; `pd publish` to use them | [integrations/pipedream](integrations/pipedream) |
+
+Every integration runs on your own Apify account and passes `maxTotalChargeUsd`, so no run costs more than you set.
+
 ## No-code automation templates
 
 Ready-to-import workflows that run Minvaro tools on a schedule and send only what changed. No credentials are included; you connect your own Apify, Google Sheets and Slack accounts after import.

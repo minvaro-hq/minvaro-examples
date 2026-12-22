@@ -1,0 +1,40 @@
+identity:
+  name: company_hiring_signals
+  author: minvaro
+  label:
+    en_US: Company hiring signals
+description:
+  human:
+    en_US: Open jobs, new jobs in 7 and 30 days, hiring momentum score, top functions and locations per company website.
+  llm: Use to learn whether companies are hiring and how fast. Input a comma-separated list of company websites (e.g. figma.com, notion.so). Returns per company openJobs, newJobsLast7Days, newJobsLast30Days, hiringMomentumScore, topFunctions, topLocations, remoteShare.
+parameters:
+  - name: companies
+    type: string
+    required: true
+    label:
+      en_US: Company websites
+    human_description:
+      en_US: Comma-separated websites, for example figma.com, notion.so
+    llm_description: Comma-separated company websites or domains.
+    form: llm
+  - name: signal_keywords
+    type: string
+    required: false
+    label:
+      en_US: Signal keywords
+    human_description:
+      en_US: Optional comma-separated keywords counted in job titles
+    llm_description: Optional comma-separated keywords to count in job titles, such as security or data.
+    form: llm
+  - name: max_charge_usd
+    type: number
+    required: false
+    default: 0.5
+    label:
+      en_US: Max charge per run (USD)
+    human_description:
+      en_US: Hard spend cap passed to Apify as maxTotalChargeUsd.
+    form: form
+extra:
+  python:
+    source: tools/company_hiring_signals.py

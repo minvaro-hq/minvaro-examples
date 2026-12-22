@@ -1,0 +1,29 @@
+version: 0.0.1
+type: plugin
+author: minvaro
+name: minvaro_web_data
+label:
+  en_US: Minvaro Web Data
+  es_ES: Minvaro Web Data
+  pt_BR: Minvaro Web Data
+description:
+  en_US: Hiring signals, open jobs from company ATS boards and domain availability for Dify agents and workflows. Runs on your own Apify account.
+  es_ES: Señales de contratación, empleos abiertos de portales ATS y disponibilidad de dominios para agentes y flujos de Dify. Usa tu propia cuenta de Apify.
+  pt_BR: Sinais de contratação, vagas abertas de portais ATS e disponibilidade de domínios para agentes e fluxos do Dify. Usa sua própria conta Apify.
+icon: icon.svg
+resource:
+  memory: 268435456
+plugins:
+  tools:
+    - provider/minvaro.yaml
+meta:
+  version: 0.0.1
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main
+created_at: 2026-12-22T01:50:00Z
+privacy: PRIVACY.md

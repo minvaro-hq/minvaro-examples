@@ -1,0 +1,63 @@
+name: "Run Minvaro web data tool"
+description: "Run a Minvaro tool on Apify (ATS job postings, company hiring signals, app reviews, domain checks) and save the results as JSON."
+author: "Minvaro"
+branding:
+  icon: "database"
+  color: "blue"
+inputs:
+  tool:
+    description: "Minvaro tool: ats-jobs-radar, company-hiring-signals, app-store-review-insights, google-play-review-insights or brand-name-domain-finder"
+    required: true
+  input:
+    description: "Tool input as a JSON string (see <tool>/input.json in minvaro-hq/minvaro-examples)"
+    required: true
+  apify-token:
+    description: "Your own Apify API token. Pass it from a secret. Runs are billed to your Apify account at each tool's Store price."
+    required: true
+  max-total-charge-usd:
+    description: "Spend cap for this run in USD (Apify maxTotalChargeUsd)"
+    required: false
+    default: "0.50"
+  timeout-seconds:
+    description: "Run timeout in seconds (the synchronous endpoint waits up to 300)"
+    required: false
+    default: "280"
+  output-file:
+    description: "Where to write the result items (JSON array)"
+    required: false
+    default: "minvaro-results.json"
+outputs:
+  items-file:
+    description: "Path of the JSON file with the result items"
+    value: ${{ steps.run.outputs.items_file }}
+  count:
+    description: "Number of result items"
+    value: ${{ steps.run.outputs.count }}
+runs:
+  using: "composite"
+  steps:
+    - id: run
+      shell: bash
+      env:
+        MV_TOOL: ${{ inputs.tool }}
+        MV_INPUT: ${{ inputs.input }}
+        APIFY_TOKEN: ${{ inputs.apify-token }}
+        MV_CAP: ${{ inputs.max-total-charge-usd }}
+        MV_TIMEOUT: ${{ inputs.timeout-seconds }}
+        MV_OUT: ${{ inputs.output-file }}
+      run: |
+        set -euo pipefail
+        case "$MV_TOOL" in
+          ats-jobs-radar|company-hiring-signals|app-store-review-insights|google-play-review-insights|brand-name-domain-finder) ;;
+          *) echo "::error::Unknown tool '$MV_TOOL'"; exit 1 ;;
+        esac
+        echo "$MV_INPUT" | jq -e 'type == "object"' > /dev/null || { echo "::error::input must be a JSON object"; exit 1; }
+        url="https://api.apify.com/v2/acts/minvaro~${MV_TOOL}/run-sync-get-dataset-items?timeout=${MV_TIMEOUT}&maxTotalChargeUsd=${MV_CAP}&format=json&clean=true"
+        code=$(curl -sS -o "$MV_OUT" -w '%{http_code}' -X POST "$url" \
+          -H "Authorization: Bearer ${APIFY_TOKEN}" -H "Content-Type: application/json" \
+          --data "$MV_INPUT" --max-time $((MV_TIMEOUT + 30)))
+        if [ "$code" -ge 300 ]; then echo "::error::Apify returned HTTP $code"; cat "$MV_OUT"; exit 1; fi
+        count=$(jq 'length' "$MV_OUT")
+        echo "items_file=$MV_OUT" >> "$GITHUB_OUTPUT"
+        echo "count=$count" >> "$GITHUB_OUTPUT"
+        echo "Minvaro ${MV_TOOL}: ${count} items written to ${MV_OUT}"
