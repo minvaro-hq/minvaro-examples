@@ -1,0 +1,650 @@
+{
+  "name": "Hiring spike to CRM alert: Company Hiring Signals + Website Contact Enrichment (Minvaro)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "minOpenRoles",
+            "value": "15"
+          },
+          {
+            "name": "minNewRoles7d",
+            "value": "5"
+          },
+          {
+            "name": "signalKeywords",
+            "value": "[\"sales\", \"account executive\", \"SDR\", \"engineer\"]"
+          },
+          {
+            "name": "maxSignalsCostUsd",
+            "value": "5"
+          },
+          {
+            "name": "maxEnrichCostUsd",
+            "value": "1"
+          }
+        ],
+        "scope": "roundtrip"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "google-sheets:filterRows",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "spreadsheetId": "",
+        "sheetId": "Domains",
+        "includesHeaders": true,
+        "tableFirstRow": "A1:Z1",
+        "filter": [
+          [
+            {
+              "a": "A",
+              "o": "text:notequal",
+              "b": ""
+            }
+          ]
+        ],
+        "sortOrder": "asc",
+        "valueRenderOption": "FORMATTED_VALUE",
+        "dateTimeRenderOption": "FORMATTED_STRING",
+        "limit": "500"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:TextAggregator",
+      "version": 1,
+      "parameters": {
+        "rowSeparator": "other",
+        "otherRowSeparator": ",",
+        "feeder": 2
+      },
+      "mapper": {
+        "value": "\"{{trim(replace(replace(replace(2.`0`; \"https://\"; \"\"); \"http://\"; \"\"); \"\\\"\"; \"\"))}}\""
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "apify:runActorNew",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "actor_search_type": "store",
+        "runSync": true,
+        "actorId": "P0tdtzW6Z9fpfLksd",
+        "inputBodyP0tdtzW6Z9fpfLksd": "{\n  \"companies\": [{{3.text}}],\n  \"signalKeywords\": {{1.signalKeywords}},\n  \"includeJobTitles\": false\n}",
+        "timeout": "900",
+        "memory": 256,
+        "maxTotalChargeUsd": "{{1.maxSignalsCostUsd}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      },
+      "onerror": [
+        {
+          "id": 40,
+          "module": "slack:CreateMessage",
+          "version": 4,
+          "parameters": {
+            "__IMTCONN__": null
+          },
+          "mapper": {
+            "channelWType": "manualy",
+            "channel": "",
+            "text": ":warning: Hiring spike scenario could not start the Company Hiring Signals run: {{4.error.message}}",
+            "mrkdwn": true,
+            "parse": false
+          },
+          "metadata": {
+            "designer": {
+              "x": 900,
+              "y": 300
+            },
+            "parameters": [
+              {
+                "name": "__IMTCONN__",
+                "type": "account:slack2,slack",
+                "label": "Connection",
+                "required": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 41,
+          "module": "builtin:Ignore",
+          "version": 1,
+          "parameters": {},
+          "mapper": null,
+          "metadata": {
+            "designer": {
+              "x": 1200,
+              "y": 300
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "module": "apify:fetchDatasetItems",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": null
+      },
+      "mapper": {
+        "datasetId": "{{4.defaultDatasetId}}",
+        "type": "clean",
+        "format": "json",
+        "limit": "5000"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:apify2,apify",
+            "label": "Connection",
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "parameters": {},
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 7,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "spreadsheetId": "",
+                "sheetId": "Hiring spikes",
+                "includesHeaders": true,
+                "insertDataOption": "INSERT_ROWS",
+                "valueInputOption": "RAW",
+                "values": {
+                  "0": "{{formatDate(now; \"YYYY-MM-DD\")}}",
+                  "1": "{{ifempty(5.company; 5.input)}}",
+                  "2": "{{5.input}}",
+                  "3": "{{5.openJobs}}",
+                  "4": "{{5.newJobsLast7Days}}",
+                  "5": "{{5.newJobsLast30Days}}",
+                  "6": "{{5.hiringMomentumScore}}",
+                  "7": "{{join(map(5.topFunctions; \"name\"); \", \")}}",
+                  "8": "{{5.ats}}",
+                  "9": "{{5.careersBoardUrl}}"
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": -300
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:google",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ]
+              },
+              "filter": {
+                "name": "Hiring spike",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{5.status}}",
+                      "o": "text:equal",
+                      "b": "ok"
+                    },
+                    {
+                      "a": "{{5.openJobs}}",
+                      "o": "number:greaterorequal",
+                      "b": "{{1.minOpenRoles}}"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{5.status}}",
+                      "o": "text:equal",
+                      "b": "ok"
+                    },
+                    {
+                      "a": "{{5.newJobsLast7Days}}",
+                      "o": "number:greaterorequal",
+                      "b": "{{1.minNewRoles7d}}"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 8,
+              "module": "util:TextAggregator",
+              "version": 1,
+              "parameters": {
+                "rowSeparator": "other",
+                "otherRowSeparator": ",",
+                "feeder": 5
+              },
+              "mapper": {
+                "value": "\"{{5.input}}\""
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Hiring spike",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{5.status}}",
+                      "o": "text:equal",
+                      "b": "ok"
+                    },
+                    {
+                      "a": "{{5.openJobs}}",
+                      "o": "number:greaterorequal",
+                      "b": "{{1.minOpenRoles}}"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{5.status}}",
+                      "o": "text:equal",
+                      "b": "ok"
+                    },
+                    {
+                      "a": "{{5.newJobsLast7Days}}",
+                      "o": "number:greaterorequal",
+                      "b": "{{1.minNewRoles7d}}"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 9,
+              "module": "apify:runActorNew",
+              "version": 1,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "actor_search_type": "store",
+                "runSync": true,
+                "actorId": "hp7JV8FXEz7q01vzy",
+                "inputBodyhp7JV8FXEz7q01vzy": "{\n  \"domains\": [{{8.text}}],\n  \"maxPagesPerDomain\": 8,\n  \"scanAllKeyPages\": true,\n  \"includeGenericEmails\": true,\n  \"onlySameDomainEmails\": true,\n  \"detectTechStack\": false,\n  \"respectRobotsTxt\": true\n}",
+                "timeout": "1800",
+                "memory": 512,
+                "maxTotalChargeUsd": "{{1.maxEnrichCostUsd}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2100,
+                  "y": 0
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:apify2,apify",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ]
+              },
+              "filter": {
+                "name": "At least one spike",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{8.text}}",
+                      "o": "exist"
+                    }
+                  ]
+                ]
+              },
+              "onerror": [
+                {
+                  "id": 42,
+                  "module": "builtin:Ignore",
+                  "version": 1,
+                  "parameters": {},
+                  "mapper": null,
+                  "metadata": {
+                    "designer": {
+                      "x": 2100,
+                      "y": 300
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": 10,
+              "module": "apify:fetchDatasetItems",
+              "version": 1,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "datasetId": "{{9.defaultDatasetId}}",
+                "type": "clean",
+                "format": "json",
+                "limit": "5000"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2400,
+                  "y": 0
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:apify2,apify",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": 11,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "from": "drive",
+                "mode": "select",
+                "spreadsheetId": "",
+                "sheetId": "Contacts",
+                "includesHeaders": true,
+                "insertDataOption": "INSERT_ROWS",
+                "valueInputOption": "RAW",
+                "values": {
+                  "0": "{{formatDate(now; \"YYYY-MM-DD\")}}",
+                  "1": "{{10.domain}}",
+                  "2": "{{10.companyName}}",
+                  "3": "{{10.primaryEmail}}",
+                  "4": "{{join(10.emails; \", \")}}",
+                  "5": "{{join(10.phones; \", \")}}",
+                  "6": "{{10.linkedin}}",
+                  "7": "{{10.contactPage}}"
+                }
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2700,
+                  "y": 0
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:google",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 12,
+              "module": "util:TextAggregator",
+              "version": 1,
+              "parameters": {
+                "rowSeparator": "\n",
+                "feeder": 5
+              },
+              "mapper": {
+                "value": "• *{{ifempty(5.company; 5.input)}}* ({{5.input}}): {{5.newJobsLast7Days}} new roles in 7 days, {{5.openJobs}} open. {{5.careersBoardUrl}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": 300
+                }
+              },
+              "filter": {
+                "name": "Hiring spike",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{5.status}}",
+                      "o": "text:equal",
+                      "b": "ok"
+                    },
+                    {
+                      "a": "{{5.openJobs}}",
+                      "o": "number:greaterorequal",
+                      "b": "{{1.minOpenRoles}}"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{5.status}}",
+                      "o": "text:equal",
+                      "b": "ok"
+                    },
+                    {
+                      "a": "{{5.newJobsLast7Days}}",
+                      "o": "number:greaterorequal",
+                      "b": "{{1.minNewRoles7d}}"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 13,
+              "module": "slack:CreateMessage",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": null
+              },
+              "mapper": {
+                "channelWType": "manualy",
+                "channel": "",
+                "text": ":chart_with_upwards_trend: Companies with a hiring spike this week (contacts are in the Contacts tab):\n{{12.text}}",
+                "mrkdwn": true,
+                "parse": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2100,
+                  "y": 300
+                },
+                "parameters": [
+                  {
+                    "name": "__IMTCONN__",
+                    "type": "account:slack2,slack",
+                    "label": "Connection",
+                    "required": true
+                  }
+                ]
+              },
+              "filter": {
+                "name": "At least one spike",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{12.text}}",
+                      "o": "exist"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 14,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "",
+                "method": "post",
+                "bodyType": "raw",
+                "contentType": "application/json",
+                "data": "{\"company\": \"{{ifempty(5.company; 5.input)}}\", \"domain\": \"{{5.input}}\", \"open_roles\": {{ifempty(5.openJobs; 0)}}, \"new_roles_7d\": {{ifempty(5.newJobsLast7Days; 0)}}, \"careers_board_url\": \"{{5.careersBoardUrl}}\"}",
+                "parseResponse": false,
+                "serializeUrl": false,
+                "shareCookies": false,
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "followAllRedirects": false,
+                "timeout": ""
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": 600
+                }
+              },
+              "filter": {
+                "name": "Hiring spike (optional webhook: set the URL or delete this route)",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{5.status}}",
+                      "o": "text:equal",
+                      "b": "ok"
+                    },
+                    {
+                      "a": "{{5.openJobs}}",
+                      "o": "number:greaterorequal",
+                      "b": "{{1.minOpenRoles}}"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{5.status}}",
+                      "o": "text:equal",
+                      "b": "ok"
+                    },
+                    {
+                      "a": "{{5.newJobsLast7Days}}",
+                      "o": "number:greaterorequal",
+                      "b": "{{1.minNewRoles7d}}"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
