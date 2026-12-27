@@ -1,5 +1,5 @@
 {
-  "name": "Hiring spike to CRM alert: Company Hiring Signals + Website Contact Enrichment (Minvaro)",
+  "name": "Hiring spike to CRM alert: Company Hiring Signals, optional website contacts (Minvaro)",
   "flow": [
     {
       "id": 1,
@@ -23,6 +23,10 @@
           {
             "name": "maxSignalsCostUsd",
             "value": "5"
+          },
+          {
+            "name": "enableContactEnrichment",
+            "value": "false"
           },
           {
             "name": "maxEnrichCostUsd",
@@ -313,9 +317,14 @@
                 }
               },
               "filter": {
-                "name": "Hiring spike",
+                "name": "Optional contact step: runs only when enableContactEnrichment is true (available from mid January 2027)",
                 "conditions": [
                   [
+                    {
+                      "a": "{{1.enableContactEnrichment}}",
+                      "o": "text:equal",
+                      "b": "true"
+                    },
                     {
                       "a": "{{5.status}}",
                       "o": "text:equal",
@@ -328,6 +337,11 @@
                     }
                   ],
                   [
+                    {
+                      "a": "{{1.enableContactEnrichment}}",
+                      "o": "text:equal",
+                      "b": "true"
+                    },
                     {
                       "a": "{{5.status}}",
                       "o": "text:equal",
@@ -529,7 +543,7 @@
               "mapper": {
                 "channelWType": "manualy",
                 "channel": "",
-                "text": ":chart_with_upwards_trend: Companies with a hiring spike this week (contacts are in the Contacts tab):\n{{12.text}}",
+                "text": ":chart_with_upwards_trend: Companies with a hiring spike this week:\n{{12.text}}",
                 "mrkdwn": true,
                 "parse": false
               },
